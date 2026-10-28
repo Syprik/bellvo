@@ -20,8 +20,7 @@
   <meta property="og:locale" content="ru_RU">
   <meta name="twitter:card" content="summary">
   <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Crect width='100' height='100' rx='22' fill='%238e61ff'/%3E%3Ctext x='50' y='72' font-size='62' font-family='sans-serif' font-weight='bold' text-anchor='middle' fill='white'%3E%E2%9D%96%3C/text%3E%3C/svg%3E">
-  <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
-  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <script defer src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
   <style>
     :root {
       --bg: #090b14;
@@ -160,6 +159,49 @@
       opacity: 0.45;
       transition: opacity 0.4s;
     }
+    /* Мгновенный прелоадер первого запуска */
+    #appSplash {
+      position: fixed;
+      top: 0; left: 0; width: 100%; height: 100%;
+      background: var(--bg);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 12px;
+      z-index: 9999;
+      transition: opacity 0.4s ease, visibility 0.4s ease;
+    }
+    #appSplash.hidden {
+      opacity: 0;
+      visibility: hidden;
+      pointer-events: none;
+    }
+    .splash-logo {
+      font-size: 38px;
+      color: var(--accent);
+      filter: drop-shadow(0 0 12px var(--glow));
+      animation: splashPulse 1.6s ease-in-out infinite alternate;
+    }
+    .splash-title {
+      font-size: 22px;
+      font-weight: 800;
+      letter-spacing: -0.5px;
+      background: linear-gradient(135deg, var(--text) 40%, var(--accent));
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+    }
+    .splash-sub {
+      font-size: 12px;
+      font-weight: 700;
+      color: var(--muted);
+      letter-spacing: 0.5px;
+    }
+    @keyframes splashPulse {
+      0% { transform: scale(0.95); opacity: 0.8; }
+      100% { transform: scale(1.08); opacity: 1; }
+    }
+
     body.no-liquid .liquid-mesh { display: none; }
     @keyframes meshAnim {
       0% { transform: translate(0, 0) rotate(0deg) scale(1); }
@@ -757,6 +799,8 @@
     .modal-body {
       flex: 1 1 auto;
       overflow-y: auto;
+      overflow-x: hidden !important;
+      touch-action: pan-y;
       padding: 6px 22px 10px;
       scrollbar-width: none;
       -ms-overflow-style: none;
@@ -764,6 +808,36 @@
       -webkit-mask-image: linear-gradient(to bottom, transparent 0%, black 8px, black calc(100% - 10px), transparent 100%);
     }
     .modal-body::-webkit-scrollbar { display: none; }
+
+    /* разрешаем колонкам сжиматься и убираем распирание */
+    #autoTimeSettings {
+      display: none;
+      gap: 8px;
+      width: 100%;
+    }
+    #autoTimeSettings > div {
+      flex: 1 1 0;
+      min-width: 0;
+    }
+
+    /* убираем черные пилюли сафари и центруем время */
+    input[type="time"].input {
+      width: 100%;
+      min-width: 0;
+      padding: 10px 4px !important;
+      text-align: center;
+      font-variant-numeric: tabular-nums;
+      -webkit-appearance: none;
+      appearance: none;
+    }
+    input[type="time"]::-webkit-date-and-time-value {
+      text-align: center;
+      margin: 0;
+    }
+    input[type="time"]::-webkit-calendar-picker-indicator {
+      display: none !important;
+      -webkit-appearance: none;
+    }
 
     .modal-footer .btn-main {
       width: 100%;
@@ -803,8 +877,42 @@
       position: fixed; top: 0; left: 0; right: 0; bottom: 0;
       background: var(--bg); display: none; flex-direction: column;
       justify-content: space-between; padding: 24px; z-index: 120;
+      transform-origin: center 25px;
+      will-change: transform, opacity, filter, border-radius;
+      transition:
+        transform 0.35s cubic-bezier(0.22, 1, 0.36, 1),
+        opacity 0.28s ease,
+        filter 0.28s ease,
+        border-radius 0.35s cubic-bezier(0.22, 1, 0.36, 1);
     }
     .timer-view.active { display: flex; }
+
+    .timer-view.is-collapsing {
+      display: flex !important;
+      transform: translateY(-80px) scale(0.2);
+      opacity: 0;
+      filter: blur(12px);
+      border-radius: 999px;
+      pointer-events: none;
+    }
+
+    .timer-view.is-expanding {
+      display: flex !important;
+      transform: translateY(-80px) scale(0.2);
+      opacity: 0;
+      filter: blur(12px);
+      border-radius: 999px;
+    }
+
+    @keyframes islandCatch {
+      0% { transform: scale(0.85); }
+      50% { transform: scale(1.08); }
+      100% { transform: scale(1); }
+    }
+    .brand.island.is-caught {
+      animation: islandCatch 0.38s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+    }
+
     /* .timer-view:not(.mini) — отключено, таймер снова на весь экран */
     /* .timer-view:not(.mini) {
       overflow-y: auto;
@@ -1082,6 +1190,11 @@
   </style>
 </head>
 <body>
+  <div id="appSplash">
+    <div class="splash-logo">❖</div>
+    <div class="splash-title">eduplan</div>
+    <div class="splash-sub">загрузка планировщика...</div>
+  </div>
 
   <div class="liquid-mesh" id="meshBg"></div>
   <canvas id="confetti"></canvas>
@@ -1326,6 +1439,13 @@
       </div>
       <div class="form-group" style="display:flex;justify-content:space-between;align-items:center;">
         <div>
+          <div style="font-weight:700;font-size:13px;" id="hapticLabel">виброотклик</div>
+          <div style="font-size:11px;color:var(--muted);">тактильная отдача при нажатии на кнопки</div>
+        </div>
+        <input type="checkbox" id="setHaptic" onchange="toggleHaptic(this.checked)" aria-labelledby="hapticLabel" style="width:20px;height:20px;accent-color:var(--accent);">
+      </div>
+      <div class="form-group" style="display:flex;justify-content:space-between;align-items:center;">
+        <div>
           <div style="font-weight:700;font-size:13px;">автоархивация старых задач</div>
           <div style="font-size:11px;color:var(--muted);">переносить в архив задачи за прошлые дни</div>
         </div>
@@ -1352,14 +1472,14 @@
           <option value="archive">архив заданий</option>
         </select>
       </div>
-      <div class="form-group" id="autoTimeSettings" style="display: none; gap: 10px;">
-        <div style="flex: 1;">
+      <div class="form-group" id="autoTimeSettings" style="display: none; gap: 8px;">
+        <div style="flex: 1 1 0; min-width: 0;">
           <label class="label" for="setSchoolStart">начало уроков:</label>
-          <input type="time" id="setSchoolStart" class="input" value="08:00" style="padding: 10px 12px;">
+          <input type="time" id="setSchoolStart" class="input" value="08:00">
         </div>
-        <div style="flex: 1;">
+        <div style="flex: 1 1 0; min-width: 0;">
           <label class="label" for="setSchoolEnd">конец уроков:</label>
-          <input type="time" id="setSchoolEnd" class="input" value="13:15" style="padding: 10px 12px;">
+          <input type="time" id="setSchoolEnd" class="input" value="13:15">
         </div>
       </div>
       <div style="display: flex; gap: 8px; margin-top: 8px;">
@@ -1398,7 +1518,7 @@
       <!-- Анимированная капсула настроек -->
       <div class="settings-brand-pill" id="setModalFooter">
         <div class="settings-pill-default" id="setModalFooterDefault">
-          <span class="settings-pill-logo">❖</span> • <span class="settings-pill-ver">v3.2.0</span>
+          <span class="settings-pill-logo">❖</span> • <span class="settings-pill-ver">v4.0.0</span>
         </div>
         <div class="settings-pill-notice" id="setModalFooterNotice" aria-live="polite">
           <span id="setNoticeIcon" class="settings-notice-icon"></span>
@@ -1560,22 +1680,18 @@
     // ---------- Supabase ----------
     const SUPABASE_URL = 'https://lhdqptvqpvecoouxjnpw.supabase.co';
     const SUPABASE_KEY = 'sb_publishable_4hDZ3w1hYmQ1RCWu1Ge5ug_Q_n7bivL';
-    const sbClient = window.supabase ? window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY, {
-      auth: {
-        persistSession: true,
-        autoRefreshToken: true,
-        detectSessionInUrl: true,
-        storage: window.localStorage
-      }
-    }) : null;
-    if (sbClient) {
-      console.log("supabase успешно подключен!", sbClient);
-    } else {
-      console.error("не удалось инициализировать supabase: библиотека не загрузилась");
-    }
+    let sbClient = null;
 
-    // ---------- Supabase Auth State Change ----------
-    if (sbClient) {
+    function initSupabase() {
+      if (sbClient || !window.supabase) return;
+      sbClient = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY, {
+        auth: {
+          persistSession: true,
+          autoRefreshToken: true,
+          detectSessionInUrl: true,
+          storage: window.localStorage
+        }
+      });
       sbClient.auth.onAuthStateChange((event, session) => {
         console.log('auth state change:', event, session ? 'logged in' : 'logged out');
         checkUser();
@@ -1709,7 +1825,8 @@
           }
 
           // Полный цикл обновления визуала
-          updateDaysConfig();
+      state.haptic = readRaw('ep_haptic') !== 'false';
+      updateDaysConfig();
           applyAppearance();
           renderAll();
           loadSchedDay();
@@ -1729,6 +1846,7 @@
     const pad = n => String(n).padStart(2, '0');
     const DEFAULT_TITLE = document.title;
     const DATA_VERSION = 2;
+    const DATA_SIGNATURE = 'EDUPLAN_BACKUP_V2_LIQUID_GLASS';
     const VALID_THEMES = ['dark', 'light', 'purple', 'emerald', 'sunset'];
     const VALID_TABS = ['auto', 'overview', 'schedule', 'add', 'tasks', 'archive'];
     const VALID_PRIO = ['critical', 'urgent', 'important', 'normal', 'later'];
@@ -1822,6 +1940,7 @@ function generateSmartRoutine(query = '', cycle = 1, comp = 'normal_comp') {
     // ---------- Состояние ----------
     let state = {
       theme: 'dark', liquid: true, start: 'overview',
+      haptic: true,
       schoolStart: '08:00', schoolEnd: '13:15',
       work: 25, rest: 5, curDay: 1, filter: 'all', period: 'day',
       doneTotal: 0,            // сколько задач выполнено всего (не зависит от очистки архива)
@@ -1839,6 +1958,23 @@ function generateSmartRoutine(query = '', cycle = 1, comp = 'normal_comp') {
     }
 
     // ---------- Утилиты ----------
+    function haptic(type = 'light') {
+      if (!state.haptic || !navigator.vibrate) return;
+      try {
+        if (type === 'light') navigator.vibrate(12);
+        else if (type === 'medium') navigator.vibrate(24);
+        else if (type === 'success') navigator.vibrate([15, 50, 25]);
+        else if (type === 'warning') navigator.vibrate([30, 40, 30]);
+      } catch (e) {}
+    }
+
+    function toggleHaptic(en) {
+      state.haptic = Boolean(en);
+      save();
+      if (en) haptic('medium');
+      showToast(en ? 'виброотклик включен' : 'виброотклик выключен');
+    }
+
     function getLocalToday(d = new Date()) {
       return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
     }
@@ -2214,6 +2350,7 @@ function generateSmartRoutine(query = '', cycle = 1, comp = 'normal_comp') {
         ep_notif: String(state.notif),
         ep_welcomescreen: String(state.welcomeShown),
         ep_autoarchive: String(state.autoArchive),
+        ep_haptic: String(state.haptic),
         ep_school_start: state.schoolStart,
         ep_school_end: state.schoolEnd,
         ep_focus: JSON.stringify(state.focus),
@@ -2555,6 +2692,7 @@ function generateSmartRoutine(query = '', cycle = 1, comp = 'normal_comp') {
       state.notif = readRaw('ep_notif') === 'true';
       state.welcomeShown = readRaw('ep_welcomescreen') !== 'false';
       state.autoArchive = readRaw('ep_autoarchive') !== 'false';
+      state.haptic = readRaw('ep_haptic') !== 'false';
       const sStart = readRaw('ep_school_start'); if (sStart) state.schoolStart = sStart;
       const sEnd = readRaw('ep_school_end'); if (sEnd) state.schoolEnd = sEnd;
       updateDaysConfig();
@@ -2652,6 +2790,7 @@ function generateSmartRoutine(query = '', cycle = 1, comp = 'normal_comp') {
         || document.querySelectorAll('.nav-btn')[Math.max(0, VALID_TABS.indexOf(name))];
     }
     function tab(name, btn) {
+      haptic('light');
       if (!VALID_TABS.includes(name)) name = 'overview';
       const target = $(`view-${name}`);
       if (!target) return;
@@ -2941,7 +3080,8 @@ function generateSmartRoutine(query = '', cycle = 1, comp = 'normal_comp') {
     function resolveSubj(select, other) {
       if (select.disabled) return '';
       if (select.value === 'самостоятельно') {
-        return other.value.trim().slice(0, 60) || 'самостоятельно';
+        const clean = other.value.replace(/[^\p{L}\p{N}\s.\-_]/giu, '').trim().slice(0, 40);
+        return clean || 'самостоятельно';
       }
       return select.value;
     }
@@ -2965,6 +3105,10 @@ function generateSmartRoutine(query = '', cycle = 1, comp = 'normal_comp') {
 
     function addTask(e) {
       e.preventDefault();
+      if (state.tasks.length >= 150) {
+        showToast('в плане уже 150 задач! завершите старые перед добавлением', '!');
+        return;
+      }
       const day = $('addDay').value;
       if (!isDayEnabled(day)) { showToast('выберите день недели', '!'); return; }
       const subj = resolveSubj($('addSubj'), $('addSubjOther'));
@@ -2972,9 +3116,30 @@ function generateSmartRoutine(query = '', cycle = 1, comp = 'normal_comp') {
       const textRaw = $('addText').value.trim();
       if (!textRaw) { showToast('введите текст задания', '!'); return; }
       const text = cleanTaskText(textRaw, subj) || textRaw;
-      const due = ($('addDue').value || '').trim();
+      const rawDue = ($('addDue').value || '').trim();
+      let validDue = '';
+      if (rawDue) {
+        if (isValidDate(rawDue)) {
+          const today = getLocalToday();
+          const maxDate = new Date();
+          maxDate.setFullYear(maxDate.getFullYear() + 2);
+          const maxStr = getLocalToday(maxDate);
+          if (rawDue >= today && rawDue <= maxStr) {
+            validDue = rawDue;
+          } else if (rawDue < today) {
+            showToast('срок сдачи не может быть в прошлом', '!');
+            return;
+          } else {
+            showToast('срок сдачи не может быть дальше 2 лет', '!');
+            return;
+          }
+        } else {
+          showToast('некорректная дата сдачи', '!');
+          return;
+        }
+      }
       const task = normalizeTask({
-        id: newId(), day, subj, text, due,
+        id: newId(), day, subj, text, due: validDue,
         prio: activeSeg('addPrio'), comp: activeSeg('addComp')
       });
       if (!task) { showToast('не удалось сохранить задание', '!'); return; }
@@ -3102,6 +3267,7 @@ function generateSmartRoutine(query = '', cycle = 1, comp = 'normal_comp') {
     }
 
     function completeTaskById(id, silent = false) {
+      haptic('success');
       if (!id) return;
       const idx = state.tasks.findIndex(task => task.id === id);
       if (idx === -1) {
@@ -3179,15 +3345,36 @@ function generateSmartRoutine(query = '', cycle = 1, comp = 'normal_comp') {
       if (!subj) { showToast('укажите предмет', '!'); return; }
       const text = $('editText').value.trim();
       if (!text) { showToast('текст задания не может быть пустым', '!'); return; }
-      const due = ($('editDue').value || '').trim();
+      const rawDue = ($('editDue').value || '').trim();
+      let validDue = '';
+      if (rawDue) {
+        if (isValidDate(rawDue)) {
+          const today = getLocalToday();
+          const maxDate = new Date();
+          maxDate.setFullYear(maxDate.getFullYear() + 2);
+          const maxStr = getLocalToday(maxDate);
+          if (rawDue >= today && rawDue <= maxStr) {
+            validDue = rawDue;
+          } else if (rawDue < today) {
+            showToast('срок сдачи не может быть в прошлом', '!');
+            return;
+          } else {
+            showToast('срок сдачи не может быть дальше 2 лет', '!');
+            return;
+          }
+        } else {
+          showToast('некорректная дата сдачи', '!');
+          return;
+        }
+      }
       const comp = activeSeg('editComp');
       // Приоритет был выставлен автоматом: если пользователь сдвинул срок или
       // изменил сложность, статус нужно пересчитать, а не тащить прежний.
       const prio = $('editPrio').dataset.keepCritical === '1'
-        ? scoreToPrio(urgencyScore({ due, comp }))
+        ? scoreToPrio(urgencyScore({ due: validDue, comp }))
         : activeSeg('editPrio');
       const fixed = normalizeTask({
-        id: state.tasks[idx].id, day, subj, text, due, prio, comp
+        id: state.tasks[idx].id, day, subj, text, due: validDue, prio, comp
       });
       if (!fixed) { showToast('не удалось сохранить изменения', '!'); return; }
       state.tasks[idx] = fixed;
@@ -3361,19 +3548,83 @@ function generateSmartRoutine(query = '', cycle = 1, comp = 'normal_comp') {
       updateBreakUI();
     }
 
+    // ---------- Динамический Favicon и Title ----------
+    let faviconEl = document.querySelector("link[rel*='icon']") || null;
+    const DEFAULT_FAVICON = faviconEl ? faviconEl.href : '';
+    let faviconCanvas = null;
+
+    function updateDynamicFavicon(fraction, isBreak) {
+      if (!faviconCanvas) {
+        faviconCanvas = document.createElement('canvas');
+        faviconCanvas.width = 64;
+        faviconCanvas.height = 64;
+      }
+      const ctx = faviconCanvas.getContext('2d');
+      ctx.clearRect(0, 0, 64, 64);
+
+      ctx.beginPath();
+      if (typeof ctx.roundRect === 'function') {
+        ctx.roundRect(0, 0, 64, 64, 16);
+      } else {
+        ctx.rect(0, 0, 64, 64);
+      }
+      ctx.fillStyle = '#161b2e';
+      ctx.fill();
+
+      const cx = 32, cy = 32, r = 24;
+      ctx.lineWidth = 6;
+      ctx.beginPath();
+      ctx.arc(cx, cy, r, 0, Math.PI * 2);
+      ctx.strokeStyle = 'rgba(255, 255, 255, 0.15)';
+      ctx.stroke();
+
+      const startAngle = -Math.PI / 2;
+      const endAngle = startAngle + (Math.max(0, Math.min(1, fraction)) * Math.PI * 2);
+      ctx.beginPath();
+      ctx.arc(cx, cy, r, startAngle, endAngle);
+      ctx.strokeStyle = isBreak ? '#06d6a0' : '#8e61ff';
+      ctx.lineCap = 'round';
+      ctx.stroke();
+
+      ctx.fillStyle = '#ffffff';
+      ctx.font = 'bold 22px sans-serif';
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      ctx.fillText('❖', cx, cy + 1);
+
+      if (faviconEl) {
+        faviconEl.href = faviconCanvas.toDataURL('image/png');
+      }
+    }
+
+    function restoreAppTitleAndFavicon() {
+      const overdue = state.tasks.filter(isOverdue).length;
+      const titleOverdue = overdue ? `(${overdue}) ` : '';
+      document.title = titleOverdue + DEFAULT_TITLE;
+      if (faviconEl && DEFAULT_FAVICON) {
+        faviconEl.href = DEFAULT_FAVICON;
+      }
+    }
+
     function updateTimerUI() {
       const sec = Math.ceil(tState.leftMs / 1000);
+      const timeTxt = `${pad(Math.floor(sec / 60))}:${pad(sec % 60)}`;
       const d = $('timerDigits');
       if (d) {
-        if (timerDigitsHidden) {
-          d.textContent = '····';
-        } else {
-          d.textContent = `${pad(Math.floor(sec / 60))}:${pad(sec % 60)}`;
-        }
+        d.textContent = timerDigitsHidden ? '····' : timeTxt;
       }
       const frac = tState.totalMs ? tState.leftMs / tState.totalMs : 0;
       $('timerBar').style.strokeDashoffset = (1 - frac) * CIRC;
       updateMiniUI();
+      if (tState.minimized) updateIslandUI();
+
+      if (tState.running || tState.leftMs > 0) {
+        const subj = tState.subj || (tState.phase === 'break' ? 'перерыв' : 'фокус');
+        document.title = `${timeTxt} ❖ ${subj}`;
+        updateDynamicFavicon(frac, tState.phase === 'break');
+      } else {
+        restoreAppTitleAndFavicon();
+      }
     }
 
     function toggleTimerDigits() {
@@ -3405,7 +3656,8 @@ function generateSmartRoutine(query = '', cycle = 1, comp = 'normal_comp') {
     }
 
     function toggleTimer() {
-      primeAudio();
+      if (!timerIsActive()) return;
+      haptic('medium');
       if (tState.running) {
         syncTimer();
         tState.running = false;
@@ -3427,25 +3679,56 @@ function generateSmartRoutine(query = '', cycle = 1, comp = 'normal_comp') {
     // ---------- Свёрнутый режим (Dynamic Island) ----------
     function collapseTimer() {
       const v = $('timerView');
-      if (!v.classList.contains('active')) return;
-      v.classList.remove('mini');
-      v.classList.remove('active');
-      v.style.transform = '';
-      miniPos = null;
+      if (!v.classList.contains('active') || v.classList.contains('is-collapsing')) return;
+      
+      haptic('medium');
       tState.minimized = true;
       hidePhaseModal();
       keepAwake(false);
-      showIsland();
-      setTimerBtn(tState.running);
-      updateIslandUI();
+
+      if (matchMedia('(prefers-reduced-motion: reduce)').matches) {
+        v.classList.remove('active', 'mini');
+        showIsland();
+        setTimerBtn(tState.running);
+        updateIslandUI();
+        return;
+      }
+
+      v.classList.add('is-collapsing');
+      setTimeout(() => {
+        v.classList.remove('active', 'mini', 'is-collapsing');
+        showIsland();
+        const toast = $('toast');
+        toast.classList.remove('is-caught');
+        void toast.offsetWidth;
+        toast.classList.add('is-caught');
+        setTimerBtn(tState.running);
+        updateIslandUI();
+      }, 320);
     }
 
     function expandTimer() {
       tState.minimized = false;
       hideIsland();
+      haptic('medium');
+
       const v = $('timerView');
       v.classList.remove('mini');
-      v.classList.add('active');
+
+      if (matchMedia('(prefers-reduced-motion: reduce)').matches) {
+        v.classList.add('active');
+        updateTimerUI();
+        const b = $('timerToggleBtn');
+        if (b) b.focus();
+        return;
+      }
+
+      v.classList.add('is-expanding', 'active');
+      void v.offsetWidth;
+      requestAnimationFrame(() => {
+        v.classList.remove('is-expanding');
+      });
+
       updateTimerUI();
       const b = $('timerToggleBtn');
       if (b) b.focus();
@@ -3517,6 +3800,7 @@ function generateSmartRoutine(query = '', cycle = 1, comp = 'normal_comp') {
     }
 
     function toggleIslandExpand(e) {
+      haptic('light');
       if (e.target.closest('.island-btn')) return;
       const toast = $('toast');
       const willExpand = !toast.classList.contains('is-expanded');
@@ -3723,6 +4007,7 @@ function generateSmartRoutine(query = '', cycle = 1, comp = 'normal_comp') {
       hidePhaseModal();
       keepAwake(false);
       hideIsland();
+      restoreAppTitleAndFavicon();
     }
 
     function abortTimer() {
@@ -3839,10 +4124,12 @@ function generateSmartRoutine(query = '', cycle = 1, comp = 'normal_comp') {
       $('autoTimeSettings').style.display = state.start === 'auto' ? 'flex' : 'none';
       if ($('setNotif')) $('setNotif').checked = state.notif;
       if ($('setShowWelcome')) $('setShowWelcome').checked = state.welcomeShown;
+      if ($('setHaptic')) $('setHaptic').checked = state.haptic;
       if ($('setAutoArchive')) $('setAutoArchive').checked = state.autoArchive;
       setDisplay('btnUndoImport', !!importBackup);
     }
     function openSettings() {
+      haptic('light');
       fillSettings();
       showModal($('setModal'), $('setTheme'));
     }
@@ -3930,21 +4217,34 @@ function generateSmartRoutine(query = '', cycle = 1, comp = 'normal_comp') {
 
     function exportJSON() {
       const data = {
-        app: 'eduplan', version: DATA_VERSION, exportedAt: new Date().toISOString(),
-        theme: state.theme, liquid: state.liquid, start: state.start,
-        work: state.work, rest: state.rest,
+        app: 'eduplan',
+        signature: DATA_SIGNATURE,
+        version: DATA_VERSION,
+        exportedAt: new Date().toISOString(),
+        theme: state.theme,
+        liquid: state.liquid,
+        start: state.start,
+        work: state.work,
+        rest: state.rest,
         doneTotal: state.doneTotal,
-        focus: state.focus, schedule: state.schedule,
-        tasks: state.tasks, archive: state.archive,
-        schoolStart: state.schoolStart, schoolEnd: state.schoolEnd
+        focus: state.focus,
+        schedule: state.schedule,
+        tasks: state.tasks,
+        archive: state.archive,
+        schoolStart: state.schoolStart,
+        schoolEnd: state.schoolEnd,
+        haptic: state.haptic
       };
       let url = '';
       try {
         const blob = new Blob([JSON.stringify(data, null, 2)], { type: 'application/json' });
         url = URL.createObjectURL(blob);
         const a = document.createElement('a');
-        a.href = url; a.download = `eduplan_${getLocalToday()}.json`;
-        document.body.appendChild(a); a.click(); a.remove();
+        a.href = url;
+        a.download = `eduplan_${getLocalToday()}.json`;
+        document.body.appendChild(a);
+        a.click();
+        a.remove();
         showToast('резервная копия скачана');
       } catch (e) {
         showToast('не удалось создать файл', '!');
@@ -3968,6 +4268,7 @@ function generateSmartRoutine(query = '', cycle = 1, comp = 'normal_comp') {
       state.doneTotal = Math.max(Number.isFinite(dn) ? Math.max(0, dn) : state.archive.length, state.archive.length);
       if (d.schoolStart) state.schoolStart = d.schoolStart;
       if (d.schoolEnd) state.schoolEnd = d.schoolEnd;
+      if (typeof d.haptic === 'boolean') state.haptic = d.haptic;
       // Фильтр и день с прошлых данных могут не подходить новым, поэтому сбрасываем.
       state.filter = 'all';
       state.curDay = 1;
@@ -4110,16 +4411,34 @@ function generateSmartRoutine(query = '', cycle = 1, comp = 'normal_comp') {
       return out;
     }
 
-    function importScheduleFromFile(file) {
+    function ensureXLSXLoaded() {
+      if (window.XLSX) return Promise.resolve();
+      showToast('подготовка модуля импорта...');
+      return new Promise((resolve, reject) => {
+        const s = document.createElement('script');
+        s.src = 'https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js';
+        s.onload = () => resolve();
+        s.onerror = () => reject(new Error('не удалось загрузить xlsx модуль'));
+        document.head.appendChild(s);
+      });
+    }
+
+    async function importScheduleFromFile(file) {
       if (!file) return;
       if (timerIsActive()) { showToast('завершите или прервите фокус-сессию перед импортом', '!'); return; }
+      if (file.size > 2 * 1024 * 1024) {
+        showToast('файл слишком большой (макс. 2 МБ)', '!');
+        return;
+      }
       if (!file.name.match(/\.(xls|xlsx|csv)$/i)) {
         showToast('поддерживаются только .xls, .xlsx и .csv', '!');
         return;
       }
 
-      if (!window.XLSX) {
-        showToast('библиотека импорта не загрузилась. откройте страницу заново или попробуйте другой файл.', '!');
+      try {
+        await ensureXLSXLoaded();
+      } catch (e) {
+        showToast('ошибка загрузки библиотеки импорта', '!');
         return;
       }
 
@@ -4188,9 +4507,9 @@ function generateSmartRoutine(query = '', cycle = 1, comp = 'normal_comp') {
         try { d = JSON.parse(ev.target.result); }
         catch (err) { showToast('ошибка чтения json: файл повреждён', '!'); return; }
         if (!d || typeof d !== 'object' || Array.isArray(d)) { showToast('неверный формат файла', '!'); return; }
-        // Пустой {} раньше проходил проверку и сбрасывал счётчики.
-        if (d.app !== 'eduplan') {
-          showToast('это не резервная копия eduplan', '!');
+        // Проверка фирменной сигнатуры eduplan
+        if (d.signature !== DATA_SIGNATURE) {
+          showToast('данный файл записан в более ранней версии проекта', '!');
           return;
         }
         if (typeof d.version === 'number' && d.version > DATA_VERSION) {
@@ -4280,6 +4599,7 @@ function generateSmartRoutine(query = '', cycle = 1, comp = 'normal_comp') {
       document.addEventListener('click', e => {
         const b = e.target.closest('.seg .seg-btn');
         if (b && b.parentElement) {
+          haptic('light');
           // Пользователь выбрал приоритет вручную — «очень срочно» больше не подставляем.
           delete b.parentElement.dataset.keepCritical;
           setGroupActive([...b.parentElement.querySelectorAll('.seg-btn')], b);
@@ -4551,6 +4871,7 @@ function generateSmartRoutine(query = '', cycle = 1, comp = 'normal_comp') {
     }
 
     function init() {
+      initSupabase();
       load();
       applyAppearance();
       bindEvents();
@@ -4616,6 +4937,14 @@ function generateSmartRoutine(query = '', cycle = 1, comp = 'normal_comp') {
         if (m) { m.classList.add('active'); m.removeAttribute('hidden'); }
       } else {
         startOnboardingTour();
+      }
+
+      // Скрываем мгновенный сплэш-экран
+      const splash = $('appSplash');
+      if (splash) {
+        setTimeout(() => {
+          splash.classList.add('hidden');
+        }, 150);
       }
     }
 
