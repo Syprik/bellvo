@@ -201,16 +201,27 @@
     body.no-liquid .input { backdrop-filter: none; -webkit-backdrop-filter: none; }
 
     .glass-card {
-      background: var(--card-sub);
-      backdrop-filter: blur(var(--glass-blur)) saturate(var(--glass-saturate));
-      -webkit-backdrop-filter: blur(var(--glass-blur)) saturate(var(--glass-saturate));
-      border: 1px solid var(--border);
-      border-radius: 12px;
-      padding: 12px 14px;
-      box-shadow: inset 0 1.5px 2px var(--glass-highlight), inset 0 -1px 2px var(--glass-rim);
-      transition: transform 0.3s cubic-bezier(0.22, 1, 0.36, 1), box-shadow 0.3s cubic-bezier(0.22, 1, 0.36, 1);
+      position: relative;
+      overflow: hidden;
+      padding: 14px 16px;
+      border-radius: 20px;
+      border: 0.5px solid rgba(255, 255, 255, 0.4);
+      background: rgba(255, 255, 255, 0.08);
+      backdrop-filter: blur(2px) saturate(180%);
+      -webkit-backdrop-filter: blur(2px) saturate(180%);
+      box-shadow:
+        inset 0 1.5px 2px var(--glass-highlight),
+        inset 0 -1px 2px var(--glass-rim),
+        0 10px 24px -4px rgba(0, 0, 0, 0.35);
+      transition: transform 0.28s cubic-bezier(0.22, 1, 0.36, 1), box-shadow 0.28s cubic-bezier(0.22, 1, 0.36, 1);
     }
-    .glass-card:hover { transform: translateY(-2px); box-shadow: inset 0 1.5px 2px var(--glass-highlight), inset 0 -1px 2px var(--glass-rim), 0 8px 20px rgba(0,0,0,0.25); }
+    .glass-card:hover {
+      transform: translateY(-2px);
+      box-shadow:
+        inset 0 1.5px 2px var(--glass-highlight),
+        inset 0 -1px 2px var(--glass-rim),
+        0 16px 32px -4px rgba(0, 0, 0, 0.45);
+    }
 
     header {
       position: sticky;
@@ -709,6 +720,12 @@
       .bottom-dock { gap: 6px; }
       .bottom-dock .nav-btn { padding: 6px 4px; font-size: 10.5px; }
     }
+    @media (max-width: 385px) {
+      .bottom-dock { width: calc(100% - 16px); gap: 6px; }
+      nav.bottom-nav { height: 54px; padding: 0 4px; }
+      .dock-settings-btn { width: 54px; height: 54px; flex: 0 0 54px; font-size: 20px; }
+      .nav-btn { padding: 5px 2px; font-size: 10px; letter-spacing: -0.2px; }
+    }
     @media (max-width: 360px) {
       .bottom-dock { width: calc(100% - 16px); gap: 4px; }
       .bottom-dock .nav-btn { padding: 6px 1px; font-size: 8px; }
@@ -728,7 +745,73 @@
       padding: 16px; z-index: 100;
     }
     .modal-overlay.active { display: flex; }
-    .modal-box { width: 100%; max-width: 440px; padding: 20px; max-height: 85vh; overflow-y: auto; }
+    .modal-box {
+      width: 100%;
+      max-width: 440px;
+      max-height: 85vh;
+      display: flex;
+      flex-direction: column;
+      padding: 0;
+      overflow: hidden;
+    }
+    .modal-body {
+      flex: 1 1 auto;
+      overflow-y: auto;
+      padding: 6px 22px 10px;
+      scrollbar-width: none;
+      -ms-overflow-style: none;
+    }
+    .modal-body::-webkit-scrollbar { display: none; }
+
+    .modal-footer .btn-main {
+      width: 100%;
+      padding: 14px;
+      border-radius: 16px;
+      box-shadow: inset 0 1.5px 2px rgba(255, 255, 255, 0.35), 0 8px 24px var(--glow);
+    }
+
+    .modal-header {
+      flex: 0 0 auto;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 22px 22px 14px;
+      margin: 0;
+      position: relative;
+      z-index: 5;
+      background: linear-gradient(
+        to bottom,
+        rgba(9, 11, 20, 0.75) 0%,
+        rgba(9, 11, 20, 0.45) 50%,
+        transparent 100%
+      );
+      backdrop-filter: blur(8px);
+      -webkit-backdrop-filter: blur(8px);
+      border-top-left-radius: inherit;
+      border-top-right-radius: inherit;
+    }
+    .modal-header > * {
+      pointer-events: auto;
+    }
+    .modal-footer {
+      flex: 0 0 auto;
+      padding: 12px 22px 20px;
+      margin: 0;
+      position: relative;
+      z-index: 5;
+      background: linear-gradient(
+        to top,
+        rgba(9, 11, 20, 0.75) 0%,
+        rgba(9, 11, 20, 0.4) 50%,
+        transparent 100%
+      );
+      backdrop-filter: blur(8px);
+      -webkit-backdrop-filter: blur(8px);
+      mask-image: linear-gradient(to top, black 65%, transparent 100%);
+      -webkit-mask-image: linear-gradient(to top, black 65%, transparent 100%);
+      border-bottom-left-radius: inherit;
+      border-bottom-right-radius: inherit;
+    }
 
     .timer-view {
       position: fixed; top: 0; left: 0; right: 0; bottom: 0;
@@ -929,17 +1012,16 @@
       position: fixed;
       z-index: 150;
       max-width: 260px;
-      background: var(--card-solid);
-      background: linear-gradient(135deg, rgba(32, 38, 66, 0.92) 0%, rgba(16, 20, 38, 0.95) 100%);
-      border: 1px solid var(--accent);
+      background: var(--card-sub);
+      backdrop-filter: blur(var(--glass-blur)) saturate(var(--glass-saturate));
+      -webkit-backdrop-filter: blur(var(--glass-blur)) saturate(var(--glass-saturate));
+      border: 1px solid var(--border);
       border-radius: 14px;
       padding: 12px 14px;
       color: var(--text);
       font-size: 12px;
       line-height: 1.4;
-      box-shadow: 0 10px 30px rgba(0, 0, 0, 0.5), 0 0 16px var(--glow);
-      backdrop-filter: blur(16px);
-      -webkit-backdrop-filter: blur(16px);
+      box-shadow: inset 0 1.5px 2px var(--glass-highlight), inset 0 -1px 2px var(--glass-rim), 0 10px 30px rgba(0, 0, 0, 0.35);
       animation: tooltipFloat 2.8s ease-in-out infinite alternate;
       pointer-events: auto;
       transition: opacity 0.45s ease, transform 0.45s ease;
@@ -962,13 +1044,13 @@
       top: 100%;
       left: var(--arrow-x, 50%);
       transform: translateX(-50%);
-      border-top-color: var(--accent);
+      border-top-color: var(--border);
     }
     .tour-tooltip.arrow-top::after {
       bottom: 100%;
       left: var(--arrow-x, 50%);
       transform: translateX(-50%);
-      border-bottom-color: var(--accent);
+      border-bottom-color: var(--border);
     }
 
     .tour-header {
@@ -1230,11 +1312,12 @@
   <!-- НАСТРОЙКИ -->
   <div class="modal-overlay" id="setModal">
     <div class="glass modal-box" role="dialog" aria-modal="true" aria-labelledby="setTitle">
-      <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 16px;">
+      <div class="modal-header">
         <span id="setTitle" style="font-weight: 800; font-size: 16px;">настройки</span>
         <button class="icon-btn" onclick="closeSettings()" aria-label="закрыть настройки" style="width:30px;height:30px;">✕</button>
       </div>
-      <div class="form-group" style="display: flex; justify-content: space-between; align-items: center;">
+      <div class="modal-body">
+        <div class="form-group" style="display: flex; justify-content: space-between; align-items: center;">
         <div>
           <div style="font-weight: 700; font-size: 13px;" id="liquidLabel">эффект liquid glass</div>
           <div style="font-size: 11px; color: var(--muted);">живой фон и размытие</div>
@@ -1283,6 +1366,16 @@
           <option value="archive">архив заданий</option>
         </select>
       </div>
+      <div class="form-group" id="autoTimeSettings" style="display: none; gap: 10px;">
+        <div style="flex: 1;">
+          <label class="label" for="setSchoolStart">начало уроков:</label>
+          <input type="time" id="setSchoolStart" class="input" value="08:00" style="padding: 10px 12px;">
+        </div>
+        <div style="flex: 1;">
+          <label class="label" for="setSchoolEnd">конец уроков:</label>
+          <input type="time" id="setSchoolEnd" class="input" value="13:15" style="padding: 10px 12px;">
+        </div>
+      </div>
       <div style="display: flex; gap: 8px; margin-top: 8px;">
         <button class="btn-act" style="flex:1;" onclick="exportJSON()">экспорт</button>
         <button class="btn-act" style="flex:1;" onclick="$('importFile').click()">импорт</button>
@@ -1326,17 +1419,18 @@
           <span id="setNoticeMsg" class="settings-notice-msg"></span>
         </div>
       </div>
+      </div>
     </div>
   </div>
 
   <!-- РЕДАКТИРОВАНИЕ -->
   <div class="modal-overlay" id="editModal">
     <div class="glass modal-box" role="dialog" aria-modal="true" aria-labelledby="editTitle">
-      <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 14px;">
+      <div class="modal-header">
         <span id="editTitle" style="font-weight: 800; font-size: 15px;">редактировать задачу</span>
         <button class="icon-btn" onclick="closeEditModal()" aria-label="закрыть" style="width:30px;height:30px;">✕</button>
       </div>
-      <form id="editForm">
+      <form id="editForm" class="modal-body" style="padding-top: 16px;">
         <input type="hidden" id="editId">
         <div class="form-group">
           <label class="label" for="editDay">учебный день:</label>
@@ -1462,7 +1556,7 @@
     </div>
 
     <div class="modal-overlay" id="timerPhaseModal" style="background: rgba(0,0,0,0.8);">
-      <div class="glass modal-box" style="text-align: center;">
+      <div class="glass modal-box" style="text-align: center; padding: 20px;">
         <div style="font-size: 18px; font-weight: 800; margin-bottom: 6px;" id="phaseModalTitle">время работы истекло!</div>
         <div style="font-size: 13px; color: var(--muted); margin-bottom: 14px;" id="phaseModalDesc">отличная концентрация! отдохнём?</div>
         <div style="display: flex; flex-direction: column; gap: 8px;">
@@ -1615,6 +1709,8 @@
           if (c.ep_notif !== undefined) state.notif = c.ep_notif === 'true';
           if (c.ep_welcomescreen !== undefined) state.welcomeShown = c.ep_welcomescreen !== 'false';
           if (c.ep_autoarchive !== undefined) state.autoArchive = c.ep_autoarchive !== 'false';
+          if (c.ep_school_start) state.schoolStart = c.ep_school_start;
+          if (c.ep_school_end) state.schoolEnd = c.ep_school_end;
 
           try { if (c.ep_focus) state.focus = normalizeFocus(JSON.parse(c.ep_focus)); } catch (e) {}
           try { if (c.ep_sched) state.schedule = normalizeSchedule(JSON.parse(c.ep_sched)); } catch (e) {}
@@ -1740,6 +1836,7 @@ function generateSmartRoutine(query = '', cycle = 1, comp = 'normal_comp') {
     // ---------- Состояние ----------
     let state = {
       theme: 'dark', liquid: true, start: 'overview',
+      schoolStart: '08:00', schoolEnd: '13:15',
       work: 25, rest: 5, curDay: 1, filter: 'all', period: 'day',
       doneTotal: 0,            // сколько задач выполнено всего (не зависит от очистки архива)
       focus: {},               // { 'YYYY-MM-DD': миллисекунды фокуса }
@@ -2131,6 +2228,8 @@ function generateSmartRoutine(query = '', cycle = 1, comp = 'normal_comp') {
         ep_notif: String(state.notif),
         ep_welcomescreen: String(state.welcomeShown),
         ep_autoarchive: String(state.autoArchive),
+        ep_school_start: state.schoolStart,
+        ep_school_end: state.schoolEnd,
         ep_focus: JSON.stringify(state.focus),
         ep_sched: JSON.stringify(state.schedule),
         ep_tasks: JSON.stringify(state.tasks),
@@ -2470,6 +2569,8 @@ function generateSmartRoutine(query = '', cycle = 1, comp = 'normal_comp') {
       state.notif = readRaw('ep_notif') === 'true';
       state.welcomeShown = readRaw('ep_welcomescreen') !== 'false';
       state.autoArchive = readRaw('ep_autoarchive') !== 'false';
+      const sStart = readRaw('ep_school_start'); if (sStart) state.schoolStart = sStart;
+      const sEnd = readRaw('ep_school_end'); if (sEnd) state.schoolEnd = sEnd;
       updateDaysConfig();
 
     }
@@ -3358,6 +3459,7 @@ function generateSmartRoutine(query = '', cycle = 1, comp = 'normal_comp') {
       hideIsland();
       const v = $('timerView');
       v.classList.remove('mini');
+      v.classList.add('active');
       updateTimerUI();
       const b = $('timerToggleBtn');
       if (b) b.focus();
@@ -3372,6 +3474,7 @@ function generateSmartRoutine(query = '', cycle = 1, comp = 'normal_comp') {
     }
 
     function hideIsland() {
+      clearTimeout(islandAutoCollapseTimer);
       $('brandTimer').style.display = 'none';
       $('toast').classList.remove('island');
       $('toast').classList.remove('is-expanded');
@@ -3409,10 +3512,56 @@ function generateSmartRoutine(query = '', cycle = 1, comp = 'normal_comp') {
       $('toast').style.borderColor = isBreak ? 'var(--success)' : 'var(--accent)';
     }
 
+    // ---------- авто-закрытие островка (клик мимо + 5 сек бездействия) ----------
+    let islandAutoCollapseTimer = null;
+
+    function resetIslandAutoCollapse() {
+      clearTimeout(islandAutoCollapseTimer);
+      // Запускаем таймер на 5 секунд только если таймер свёрнут в островок и развёрнут
+      if (tState.minimized && $('toast').classList.contains('is-expanded')) {
+        islandAutoCollapseTimer = setTimeout(() => {
+          collapseIslandUI();
+        }, 5000);
+      }
+    }
+
+    function collapseIslandUI() {
+      clearTimeout(islandAutoCollapseTimer);
+      $('toast').classList.remove('is-expanded');
+    }
+
     function toggleIslandExpand(e) {
       if (e.target.closest('.island-btn')) return;
-      $('toast').classList.toggle('is-expanded');
+      const toast = $('toast');
+      const willExpand = !toast.classList.contains('is-expanded');
+      
+      toast.classList.toggle('is-expanded', willExpand);
+
+      if (willExpand) {
+        resetIslandAutoCollapse();
+      } else {
+        clearTimeout(islandAutoCollapseTimer);
+      }
     }
+
+    // Закрытие при клике мимо островка в любое место страницы
+    document.addEventListener('click', e => {
+      if (!tState.minimized) return;
+      const toast = $('toast');
+      if (!toast.classList.contains('is-expanded')) return;
+
+      // Если кликнули не внутри капсулы #toast — схлопываем
+      if (!toast.contains(e.target)) {
+        collapseIslandUI();
+      }
+    });
+
+    // Сброс 5-секундного таймера при активности внутри самого островка
+    $('toast').addEventListener('pointerdown', () => {
+      if (tState.minimized && $('toast').classList.contains('is-expanded')) {
+        resetIslandAutoCollapse();
+      }
+    });
 
     // Обновление острова при тике таймера
     const _islandTick = () => {
@@ -3503,6 +3652,7 @@ function generateSmartRoutine(query = '', cycle = 1, comp = 'normal_comp') {
       // поэтому будим звук прямо в обработчике клика.
       primeAudio();
       const workMins = COMP[t.comp]?.t || state.work;
+      $('timerView').classList.add('active');
       startPhase('work', workMins * 60);
       $('timerToggleBtn').focus();
     }
@@ -3528,6 +3678,7 @@ function generateSmartRoutine(query = '', cycle = 1, comp = 'normal_comp') {
       $('timerTitle').textContent = 'разминка';
       hidePhaseModal();
       primeAudio();
+      $('timerView').classList.add('active');
       startPhase('break', getBreakDurationMinutes(comp) * 60);
       $('timerToggleBtn').focus();
     }
@@ -3697,6 +3848,9 @@ function generateSmartRoutine(query = '', cycle = 1, comp = 'normal_comp') {
       $('setTheme').value = state.theme;
       $('setLiquid').checked = state.liquid;
       $('setStart').value = state.start;
+      $('setSchoolStart').value = state.schoolStart || '08:00';
+      $('setSchoolEnd').value = state.schoolEnd || '13:15';
+      $('autoTimeSettings').style.display = state.start === 'auto' ? 'flex' : 'none';
       if ($('setNotif')) $('setNotif').checked = state.notif;
       if ($('setShowWelcome')) $('setShowWelcome').checked = state.welcomeShown;
       if ($('setAutoArchive')) $('setAutoArchive').checked = state.autoArchive;
@@ -3780,6 +3934,7 @@ function generateSmartRoutine(query = '', cycle = 1, comp = 'normal_comp') {
     function changeStartPage(p) {
       if (!VALID_TABS.includes(p)) return;
       state.start = p;
+      $('autoTimeSettings').style.display = p === 'auto' ? 'flex' : 'none';
       save();
       showToast('стартовая страница сохранена');
     }
@@ -3794,7 +3949,8 @@ function generateSmartRoutine(query = '', cycle = 1, comp = 'normal_comp') {
         work: state.work, rest: state.rest,
         doneTotal: state.doneTotal,
         focus: state.focus, schedule: state.schedule,
-        tasks: state.tasks, archive: state.archive
+        tasks: state.tasks, archive: state.archive,
+        schoolStart: state.schoolStart, schoolEnd: state.schoolEnd
       };
       let url = '';
       try {
@@ -3824,6 +3980,8 @@ function generateSmartRoutine(query = '', cycle = 1, comp = 'normal_comp') {
       state.rest = clamp(toInt(d.rest, state.rest), 1, 60);
       const dn = toInt(d.doneTotal, NaN);
       state.doneTotal = Math.max(Number.isFinite(dn) ? Math.max(0, dn) : state.archive.length, state.archive.length);
+      if (d.schoolStart) state.schoolStart = d.schoolStart;
+      if (d.schoolEnd) state.schoolEnd = d.schoolEnd;
       // Фильтр и день с прошлых данных могут не подходить новым, поэтому сбрасываем.
       state.filter = 'all';
       state.curDay = 1;
@@ -4196,6 +4354,17 @@ function generateSmartRoutine(query = '', cycle = 1, comp = 'normal_comp') {
         else if (b.dataset.act === 'edit') openEdit(id);
         else if (b.dataset.act === 'del') delTask(id);
       });
+
+      $('setSchoolStart').addEventListener('change', e => {
+        state.schoolStart = e.target.value || '08:00';
+        save();
+        showToast('время начала сохранено');
+      });
+      $('setSchoolEnd').addEventListener('change', e => {
+        state.schoolEnd = e.target.value || '13:15';
+        save();
+        showToast('время конца сохранено');
+      });
     }
 
     // Перетаскивание свёрнутого окна: мышью и пальцем.
@@ -4309,7 +4478,7 @@ function generateSmartRoutine(query = '', cycle = 1, comp = 'normal_comp') {
         tab: 'overview',
         getTarget: () => navBtn('overview'),
         arrow: 'bottom',
-        title: '📊 Сводка дня',
+        title: '📊 сводка дня',
         text: 'здесь виден общий прогресс, количество открытых уроков и расписание на всю рабочую пятидневку.'
       },
       {
@@ -4317,21 +4486,21 @@ function generateSmartRoutine(query = '', cycle = 1, comp = 'normal_comp') {
         getTarget: () => $('addText'),
         arrow: 'top',
         title: '✨ умный ввод',
-        text: 'не нужно вручную выбирать дату и предмет: просто напиши «дз по алгебре завтра номер 42» — система всё поймёт сама.'
+        text: 'не нужно вручную выбирать дату и предмет: просто напиши «по алгебре завтра номер 42» — система всё поймёт сама.'
       },
       {
         tab: 'schedule',
         getTarget: () => document.querySelector('#view-schedule .glass[onclick*="importScheduleFileTop"]'),
         arrow: 'top',
         title: '📅 график и excel',
-        text: 'заполняй уроки вручную или импортируй школьное расписание прямо из файла .xls / .xlsx в один клик.'
+        text: 'заполняй уроки вручную или импортируй школьное расписание прямо из файла .xls / .xlsx в один клик (вручную - для всех. .xls - только дневник.ру)'
       },
       {
         tab: 'tasks',
         getTarget: () => document.querySelector('#filterChips .chip-action'),
         arrow: 'top',
         title: '⚡ авто-сортировка',
-        text: 'Кнопка «по срочности» расставит задачи сама: чем ближе сдача и сложнее урок, тем выше он окажется в списке.'
+        text: 'кнопка «по срочности» расставит задачи сама: чем ближе сдача и сложнее урок, тем выше он окажется в списке.'
       },
       {
         tab: 'tasks',
@@ -4424,11 +4593,17 @@ function generateSmartRoutine(query = '', cycle = 1, comp = 'normal_comp') {
       const start = state.start;
       let resolvedStart = start;
       if (resolvedStart === 'auto' || !VALID_TABS.includes(resolvedStart)) {
-        const hr = new Date().getHours();
-        // Начало уроков в 8:00, конец в 13:15
-        resolvedStart = hr < 8 ? 'overview' :      // утро, до уроков — обзор дня
-                        hr < 13 ? 'schedule' :      // уроки — расписание
-                        'tasks';                    // после уроков — домашка
+        const now = new Date();
+        const curMin = now.getHours() * 60 + now.getMinutes();
+
+        const [sH, sM] = (state.schoolStart || '08:00').split(':').map(Number);
+        const [eH, eM] = (state.schoolEnd || '13:15').split(':').map(Number);
+        const startMin = sH * 60 + sM;
+        const endMin = eH * 60 + eM;
+
+        resolvedStart = curMin < startMin ? 'overview' :
+                        curMin < endMin ? 'schedule' :
+                        'tasks';
       }
       tab(resolvedStart, navBtn(resolvedStart));
 
@@ -4469,15 +4644,15 @@ function generateSmartRoutine(query = '', cycle = 1, comp = 'normal_comp') {
 
   <!-- ОКНО ПРИВЕТСТВИЯ -->
   <div class="modal-overlay" id="welcomeModal">
-    <div class="glass modal-box" style="max-width: 520px; max-height: 85vh; overflow-y: auto; padding: 22px; position: relative; display: flex; flex-direction: column;">
-      <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 16px; width: 100%;">
+    <div class="glass modal-box" style="max-width: 520px;">
+      <div class="modal-header">
         <div style="display: flex; align-items: center; gap: 8px;">
           <span style="font-size: 20px; color: var(--accent); filter: drop-shadow(0 0 6px var(--glow));">❖</span>
           <span style="font-weight: 800; font-size: 17px; color: var(--text);">добро пожаловать в eduplan</span>
         </div>
       </div>
-
-      <div style="font-size: 12.5px; line-height: 1.5; color: var(--text); display: flex; flex-direction: column; gap: 10px; width: 100%;">
+      <div class="modal-body" style="padding-top: 14px;">
+        <div style="font-size: 12.5px; line-height: 1.5; color: var(--text); display: flex; flex-direction: column; gap: 10px; width: 100%;">
         <div class="glass-card" style="display: flex; gap: 10px; align-items: flex-start; padding: 10px 12px;">
           <span style="font-size: 18px; flex-shrink: 0; line-height: 1.2;">📅</span>
           <div>
@@ -4490,7 +4665,7 @@ function generateSmartRoutine(query = '', cycle = 1, comp = 'normal_comp') {
           <span style="font-size: 18px; flex-shrink: 0; line-height: 1.2;">✨</span>
           <div>
             <b style="color: var(--success);">умный ввод заданий</b><br>
-            <span style="color: var(--muted);">вставьте «дз по русскому завтра сочинение» — система сама поймёт предмет, дедлайн и сложность. распознаёт сокращения: биол, геом, англ, инф, физ.</span>
+            <span style="color: var(--muted);">вставьте «по русскому завтра сочинение» — система сама поймёт предмет, срок сдачи и сложность. распознаёт сокращения: биол, геом, англ, инф, физ.</span>
           </div>
         </div>
 
@@ -4534,10 +4709,12 @@ function generateSmartRoutine(query = '', cycle = 1, comp = 'normal_comp') {
           </div>
         </div>
       </div>
-
-      <button type="button" class="btn-main" onclick="closeWelcomeModal()" style="margin-top: 18px; width: 100%;">понятно, начать работу</button>
+    </div>
+    <div class="modal-footer">
+      <button type="button" class="btn-main" onclick="closeWelcomeModal()">понятно, начать работу</button>
     </div>
   </div>
+</div>
 
   <script>
     if ('serviceWorker' in navigator) {
