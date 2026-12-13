@@ -503,7 +503,10 @@
       transform: translate3d(0, 0, 0);
       pointer-events: auto;
     }
-    .brand.island .brand-notice {
+    .brand.island:not(.is-notifying) .brand-notice {
+      display: none !important;
+    }
+    .brand.island.is-notifying .brand-timer {
       display: none !important;
     }
     #toastMsg {
@@ -2858,17 +2861,6 @@
             <span class="sync-text">не синхронизировано</span>
           </div>
 
-          <div class="form-group" style="margin-bottom: 10px;">
-            <label class="label" for="setSyncMode">режим синхронизации:</label>
-            <select id="setSyncMode" class="input" onchange="changeSyncMode(this.value)">
-              <option value="auto">авто (по времени изменений)</option>
-              <option value="cloud">приоритет облака</option>
-              <option value="local">приоритет этого устройства</option>
-              <option value="manual">только вручную (не перезаписывать)</option>
-            </select>
-          </div>
-          <button type="button" id="btnForceSync" class="btn-act" style="width: 100%; margin-bottom: 10px; display: none;" onclick="forceCloudSync()">🔄 синхронизировать сейчас</button>
-
           <div id="auth-guest-ui">
             <input type="email" id="auth-email" class="input" placeholder="ваш email" style="margin-bottom: 8px;">
             <input type="password" id="auth-password" class="input" placeholder="пароль" style="margin-bottom: 8px;">
@@ -2884,13 +2876,26 @@
             <button type="button" class="btn-act btn-danger" style="width: 100%; justify-content: center;" onclick="handleSignOut()">выйти из аккаунта</button>
           </div>
 
-          <div style="display: flex; gap: 8px; margin-top: 12px; padding-top: 12px; border-top: 1px solid rgba(255,255,255,0.06);">
-            <button class="btn-act" style="flex:1;" onclick="exportJSON()">экспорт</button>
-            <button class="btn-act" style="flex:1;" onclick="$('importFile').click()">импорт</button>
-            <input type="file" id="importFile" accept=".json,application/json" style="display:none;">
-          </div>
-          <button class="btn-act" id="btnUndoImport" style="width:100%; margin-top:8px; display:none;" onclick="undoImport()">отменить последний импорт</button>
-          <button class="btn-act btn-danger" style="width:100%; margin-top:8px;" onclick="resetAll()">сбросить все данные</button>
+          <details class="glass-card" id="syncAdvancedDetails" style="margin-top: 12px; padding: 10px 12px;">
+            <summary style="cursor:pointer;font-weight:700;font-size:12px;color:var(--muted);">дополнительно (режим и бэкап)</summary>
+            <div class="form-group" style="margin-top: 10px; margin-bottom: 10px;">
+              <label class="label" for="setSyncMode">режим синхронизации:</label>
+              <select id="setSyncMode" class="input" onchange="changeSyncMode(this.value)">
+                <option value="auto">авто (по времени изменений)</option>
+                <option value="cloud">приоритет облака</option>
+                <option value="local">приоритет этого устройства</option>
+                <option value="manual">только вручную (не перезаписывать)</option>
+              </select>
+            </div>
+            <button type="button" id="btnForceSync" class="btn-act" style="width: 100%; margin-bottom: 10px; display: none;" onclick="forceCloudSync()">🔄 синхронизировать сейчас</button>
+            <div style="display: flex; gap: 8px; padding-top: 10px; border-top: 1px solid rgba(255,255,255,0.06);">
+              <button class="btn-act" style="flex:1;" onclick="exportJSON()">экспорт</button>
+              <button class="btn-act" style="flex:1;" onclick="$('importFile').click()">импорт</button>
+              <input type="file" id="importFile" accept=".json,application/json" style="display:none;">
+            </div>
+            <button class="btn-act" id="btnUndoImport" style="width:100%; margin-top:8px; display:none;" onclick="undoImport()">отменить последний импорт</button>
+            <button class="btn-act btn-danger" style="width:100%; margin-top:8px;" onclick="resetAll()">сбросить все данные</button>
+          </details>
         </div>
 
         <!-- Анимированная капсула настроек -->
@@ -2916,7 +2921,7 @@
         <span id="addModalTitle" style="font-weight: 800; font-size: 15px;">новое задание</span>
         <button class="icon-btn" type="button" onclick="closeAddModal()" aria-label="закрыть" style="width:30px;height:30px;">✕</button>
       </div>
-      <form id="addForm" class="modal-body" style="padding-top: 14px; padding-bottom: 16px;">
+      <form id="addForm" class="modal-body" style="padding-top: 14px; padding-bottom: 16px;" novalidate>
         <div class="chips" style="margin-bottom:8px;">
           <button type="button" class="chip" onclick="applyDemoTask('завтра алгебра №45 и 46')">⚡ алгебра на завтра</button>
           <button type="button" class="chip" onclick="applyDemoTask('в пятницу история доклад')">📖 доклад по истории</button>
@@ -2979,7 +2984,7 @@
         <span id="editTitle" style="font-weight: 800; font-size: 15px;">редактировать задачу</span>
         <button class="icon-btn" onclick="closeEditModal()" aria-label="закрыть" style="width:30px;height:30px;">✕</button>
       </div>
-      <form id="editForm" class="modal-body" style="padding-top: 16px;">
+      <form id="editForm" class="modal-body" style="padding-top: 16px;" novalidate>
         <input type="hidden" id="editId">
         <div class="form-group">
           <label class="label" for="editDay">учебный день:</label>
@@ -3253,8 +3258,10 @@
       );
     }
 
+    const IS_FILE_PROTOCOL = window.location.protocol === 'file:';
     function studyFlowPushIssueText(reason) {
       const messages = {
+        file_protocol: 'облако и фоновые пуши не работают при открытии как file:// — запустите через http/https',
         unsupported: 'этот браузер не поддерживает Web Push; локальные уведомления продолжат работать',
         sw_unavailable: 'сервис уведомлений ещё загружается или отключён; локальные уведомления продолжат работать',
         ios_install_required: 'на iPhone для фоновых пушей откройте StudyFlow с иконки, добавленной на экран «Домой»',
@@ -3303,6 +3310,7 @@
     }
 
     async function ensureStudyFlowPushSubscription() {
+      if (IS_FILE_PROTOCOL) return { ok: false, reason: 'file_protocol' };
       if (!window.isSecureContext) return { ok: false, reason: 'secure_context' };
       if (!('serviceWorker' in navigator) || !('PushManager' in window) || !('Notification' in window)) {
         return { ok: false, reason: 'unsupported' };
@@ -3425,6 +3433,7 @@
      // ---------- Supabase Auth ----------
       async function handleSignUp() {
         if (authActionPending) return;
+        if (IS_FILE_PROTOCOL) return showToast('облако недоступно при открытии через file:// — откройте через http/https', '!');
         if (!navigator.onLine) return showToast('нет подключения к интернету', '!');
         if (!sbClient) return showToast('supabase не подключен', '!');
         const email = $('auth-email').value.trim();
@@ -3461,6 +3470,7 @@
 
      async function handleSignIn() {
        if (authActionPending) return;
+       if (IS_FILE_PROTOCOL) return showToast('облако недоступно при открытии через file:// — откройте через http/https', '!');
        if (!navigator.onLine) return showToast('нет подключения к интернету', '!');
        if (!sbClient) return showToast('supabase не подключен', '!');
        const email = $('auth-email').value.trim();
@@ -3509,8 +3519,12 @@
     }
 
     async function checkUser() {
+      if (IS_FILE_PROTOCOL) {
+        setSyncStatus('offline', 'локальный файл (для облака нужен http/https)');
+        return;
+      }
       if (!sbClient) {
-        setSyncStatus('offline');
+        setSyncStatus('offline', navigator.onLine ? 'локальный режим' : 'офлайн (локальный режим)');
         return;
       }
 
@@ -3532,6 +3546,7 @@
       const emailSpan = $('user-email-display');
 
       // Строгое разделение: виден ТОЛЬКО один блок
+      if ($('btnForceSync')) $('btnForceSync').style.display = isAuthenticated ? 'block' : 'none';
       if (currentUser) {
         if (guestUI) guestUI.style.display = 'none';
         if (userUI) userUI.style.display = 'block';
@@ -3545,7 +3560,7 @@
         if (guestUI) guestUI.style.display = 'block';
         if (userUI) userUI.style.display = 'none';
         if (emailSpan) emailSpan.textContent = '';
-        setSyncStatus('offline');
+        setSyncStatus('offline', navigator.onLine ? 'локальный режим' : 'офлайн (локальный режим)');
         updateAIFeatureVisibility();
         renderTasks();
       }
@@ -3585,7 +3600,8 @@
       try { if (c.ep_sched) state.schedule = normalizeSchedule(JSON.parse(c.ep_sched)); } catch (e) {}
       try { if (c.ep_tasks) state.tasks = normalizeTaskList(JSON.parse(c.ep_tasks)); } catch (e) {}
       try { if (c.ep_archive) state.archive = normalizeTaskList(JSON.parse(c.ep_archive)); } catch (e) {}
-      state.doneTotal = Math.max(state.doneTotal, state.archive.length);
+      const cloudCompletedArchive = state.archive.filter(a => a.closedReason !== 'overdue').length;
+      state.doneTotal = Math.max(state.doneTotal, cloudCompletedArchive);
 
       for (const k of Object.keys(c)) {
         writeRaw(k, c[k]);
@@ -3873,8 +3889,8 @@
     const VALID_PRIO = ['critical', 'urgent', 'important', 'normal', 'later'];
     const VALID_COMP = ['test', 'easy', 'normal_comp', 'medium', 'hard'];
     const VALID_PERIODS = ['day', 'week', 'month', 'year', 'all'];
-    const DAYS = { 1: 'понедельник', 2: 'вторник', 3: 'среда', 4: 'четверг', 5: 'пятница' };
-    const SHORT_DAYS = { 1: 'пн', 2: 'вт', 3: 'ср', 4: 'чт', 5: 'пт' };
+    const DAYS = { 1: 'понедельник', 2: 'вторник', 3: 'среда', 4: 'четверг', 5: 'пятница', 6: 'суббота' };
+    const SHORT_DAYS = { 1: 'пн', 2: 'вт', 3: 'ср', 4: 'чт', 5: 'пт', 6: 'сб' };
     const EXERCISE_STEPS = {
   wrists: [
     { title: 'волна кистями', desc: 'сцепи пальцы в замок и сделай плавные волновые движения', dur: 25 },
@@ -4012,13 +4028,19 @@ function generateSmartRoutine(query = '', cycle = 1, comp = 'normal_comp') {
         sound: true,             // включение/выключение звуков таймера
         showStreak: true,        // показывать серию учебных дней (стрик)
         syncMode: 'auto',        // режим облачной синхронизации
-        schedule: { 1: [], 2: [], 3: [], 4: [], 5: [] },
+        schedule: { 1: [], 2: [], 3: [], 4: [], 5: [], 6: [] },
       tasks: [], archive: []
     };
     const loadWarnings = [];
+    function hasSaturdaySchedule() {
+      return Array.isArray(state.schedule?.[6]) && state.schedule[6].length > 0;
+    }
+    function getMaxSchoolDay() {
+      return hasSaturdaySchedule() ? 6 : 5;
+    }
     function isDayEnabled(day) {
       const n = Number(day);
-      return Number.isInteger(n) && n >= 1 && n <= 5;
+      return Number.isInteger(n) && n >= 1 && n <= getMaxSchoolDay();
     }
 
      // ---------- Утилиты ----------
@@ -4091,11 +4113,18 @@ function generateSmartRoutine(query = '', cycle = 1, comp = 'normal_comp') {
      }
 
      function pluralTasks(n) {
-       const m10 = n % 10, m100 = n % 100;
-       if (m10 === 1 && m100 !== 11) return 'задачу';
-       if (m10 >= 2 && m10 <= 4 && (m100 < 12 || m100 > 14)) return 'задачи';
-       return 'задач';
-     }
+        const m10 = n % 10, m100 = n % 100;
+        if (m10 === 1 && m100 !== 11) return 'задачу';
+        if (m10 >= 2 && m10 <= 4 && (m100 < 12 || m100 > 14)) return 'задачи';
+        return 'задач';
+      }
+
+      function pluralLessons(n) {
+        const m10 = n % 10, m100 = n % 100;
+        if (m10 === 1 && m100 !== 11) return `${n} урок`;
+        if (m10 >= 2 && m10 <= 4 && (m100 < 12 || m100 > 14)) return `${n} урока`;
+        return `${n} уроков`;
+      }
 
      function isSameSubjectName(a, b) {
        const na = getLessonName(a).toLocaleLowerCase('ru').replace(/ё/g, 'е').trim();
@@ -4110,29 +4139,35 @@ function generateSmartRoutine(query = '', cycle = 1, comp = 'normal_comp') {
        return false;
      }
 
-      function getNextLessonDate(subjName) {
-       if (!subjName) return '';
-       const s = subjName.toLowerCase().trim();
-       const today = new Date();
-       const matchingDays = [];
-       for (let d = 1; d <= 5; d++) {
-         const list = state.schedule[d] || [];
-         if (list.some(l => isSameSubjectName(l, s))) {
-           matchingDays.push(d);
-         }
-       }
-       if (!matchingDays.length) return '';
+       function getNextLessonDate(subjName) {
+        if (!subjName) return '';
+        const today = new Date();
+        const matchingDays = [];
+        const maxDay = getMaxSchoolDay();
+        for (let d = 1; d <= maxDay; d++) {
+          const list = state.schedule[d] || [];
+          if (list.some(l => isSameSubjectName(l, subjName))) matchingDays.push(d);
+        }
+        if (!matchingDays.length) return '';
 
-       for (let offset = 1; offset <= 7; offset++) {
-         const checkDate = new Date(today);
-         checkDate.setDate(today.getDate() + offset);
-         const dayOfWeek = checkDate.getDay() || 7;
-         if (matchingDays.includes(dayOfWeek)) {
-           return getLocalToday(checkDate);
-         }
-       }
-       return '';
-     }
+        const todayWd = today.getDay() || 7;
+        if (matchingDays.includes(todayWd)) {
+          const nowMin = today.getHours() * 60 + today.getMinutes();
+          const todays = (state.schedule[todayWd] || [])
+            .map(parseLessonEntry)
+            .filter(e => e.name && isSameSubjectName(e.name, subjName));
+          const timed = todays.filter(e => e.endMin > e.startMin && e.startMin >= 0);
+          if (!timed.length || timed.some(e => e.endMin > nowMin)) return getLocalToday(today);
+        }
+
+        for (let offset = 1; offset <= 7; offset++) {
+          const checkDate = new Date(today);
+          checkDate.setDate(today.getDate() + offset);
+          const dayOfWeek = checkDate.getDay() || 7;
+          if (matchingDays.includes(dayOfWeek)) return getLocalToday(checkDate);
+        }
+        return '';
+      }
 
     function esc(s) {
       if (s === null || s === undefined) return '';
@@ -4200,7 +4235,12 @@ function generateSmartRoutine(query = '', cycle = 1, comp = 'normal_comp') {
       const btns = [...document.querySelectorAll(`#${groupId} .seg-btn`)];
       setGroupActive(btns, btns.find(b => b.dataset.v === v) || btns[0]);
     }
-    function setDisplay(id, on) { $(id).style.display = on ? 'block' : 'none'; }
+    function setDisplay(id, on) {
+      const el = $(id);
+      if (!el) return;
+      if (on) el.style.removeProperty('display');
+      else el.style.display = 'none';
+    }
 
     // ---------- Уведомления и модалки ----------
     let toastTimer = null;
@@ -4584,9 +4624,8 @@ function generateSmartRoutine(query = '', cycle = 1, comp = 'normal_comp') {
       t.classList.toggle('undoable', !!undoAction);
       clearTimeout(toastTimer);
       if (tState.minimized) {
-        t.classList.remove('island', 'is-expanded');
-        $('brandTimer').style.display = 'none';
-        $('brandNotice').style.display = '';
+        t.classList.add('island');
+        $('brandNotice').style.display = 'flex';
       }
       animateBrandState(true);
       toastTimer = setTimeout(restoreBrand, duration);
@@ -4831,7 +4870,7 @@ function generateSmartRoutine(query = '', cycle = 1, comp = 'normal_comp') {
          showToast('не удалось сохранить данные в браузере', '!');
        }
 
-        if (syncCloud && sbClient && (force || state.syncMode !== 'manual')) {
+        if (syncCloud && sbClient && !IS_FILE_PROTOCOL && navigator.onLine && (force || state.syncMode !== 'manual')) {
          clearTimeout(cloudSyncTimer);
          cloudSyncTimer = setTimeout(async () => {
            cloudSyncTimer = null;
@@ -4895,7 +4934,10 @@ function generateSmartRoutine(query = '', cycle = 1, comp = 'normal_comp') {
            });
          }, 350);
        } else if (syncCloud) {
-         setSyncStatus('offline');
+         if (IS_FILE_PROTOCOL) setSyncStatus('offline', 'локальный файл (для облака нужен http/https)');
+         else if (!navigator.onLine) setSyncStatus('offline', 'офлайн (локальный режим)');
+         else if (state.syncMode === 'manual') setSyncStatus('offline', 'ручной режим');
+         else setSyncStatus('offline');
        }
 
        return ok;
@@ -4970,9 +5012,9 @@ function generateSmartRoutine(query = '', cycle = 1, comp = 'normal_comp') {
     // Мастер-словарь предметов с регулярными выражениями
     const MASTER_SUBJECTS = [
       { name: 'Русский язык',    regex: /(?:^|[^\p{L}\p{N}])(русск\S*|рус\s*яз\S*|русс\S*)(?=[^\p{L}\p{N}]|$)/iu, clean: /(?:^|[^\p{L}\p{N}])(?:дз\s+по|задание\s+по|по|для)?\s*(?:русск\S*|рус\s*яз\S*|русс\S*)(?=[^\p{L}\p{N}]|$)/giu },
-      { name: 'Литература',      regex: /(?:^|[^\p{L}\p{N}])(литер\S*|литра|лит-ра)(?=[^\p{L}\p{N}]|$)/iu, clean: /(?:^|[^\p{L}\p{N}])(?:дз\s+по|задание\s+по|по|для)?\s*(?:литер\S*|литра|лит-ра)(?=[^\p{L}\p{N}]|$)/giu },
+      { name: 'Литература',      regex: /(?:^|[^\p{L}\p{N}])(литер\S*|лит-ра|(?<!\d\s)литра)(?=[^\p{L}\p{N}]|$)/iu, clean: /(?:^|[^\p{L}\p{N}])(?:дз\s+по|задание\s+по|по|для)?\s*(?:литер\S*|лит-ра|(?<!\d\s)литра)(?=[^\p{L}\p{N}]|$)/giu },
       { name: 'Алгебра',         regex: /(?:^|[^\p{L}\p{N}])(алгебр\S*|алг)(?=[^\p{L}\p{N}]|$)/iu, clean: /(?:^|[^\p{L}\p{N}])(?:дз\s+по|задание\s+по|по|для)?\s*(?:алгебр\S*|алг)(?=[^\p{L}\p{N}]|$)/giu },
-      { name: 'Геометрия',       regex: /(?:^|[^\p{L}\p{N}])(геометр\S*|геом\S*)(?=[^\p{L}\p{N}]|$)/iu, clean: /(?:^|[^\p{L}\p{N}])(?:дз\s+по|задание\s+по|по|для)?\s*(?:геометр\S*|геом\S*)(?=[^\p{L}\p{N}]|$)/giu },
+      { name: 'Геометрия',       regex: /(?:^|[^\p{L}\p{N}])(геометр\S*|геом\S*|гео)(?=[^\p{L}\p{N}]|$)/iu, clean: /(?:^|[^\p{L}\p{N}])(?:дз\s+по|задание\s+по|по|для)?\s*(?:геометр\S*|геом\S*|гео)(?=[^\p{L}\p{N}]|$)/giu },
       { name: 'Математика',      regex: /(?:^|[^\p{L}\p{N}])(матем\S*|матеш\S*)(?=[^\p{L}\p{N}]|$)/iu, clean: /(?:^|[^\p{L}\p{N}])(?:дз\s+по|задание\s+по|по|для)?\s*(?:матем\S*|матеш\S*)(?=[^\p{L}\p{N}]|$)/giu },
       { name: 'Физика',          regex: /(?:^|[^\p{L}\p{N}])(физик\S*|физ-ка)(?=[^\p{L}\p{N}]|$)/iu, clean: /(?:^|[^\p{L}\p{N}])(?:дз\s+по|задание\s+по|по|для)?\s*(?:физик\S*|физ-ка)(?=[^\p{L}\p{N}]|$)/giu },
       { name: 'Физкультура',     regex: /(?:^|[^\p{L}\p{N}])(физ-?ра|спорт|физкультур\S*)(?=[^\p{L}\p{N}]|$)/iu, clean: /(?:^|[^\p{L}\p{N}])(?:дз\s+по|задание\s+по|по|для)?\s*(?:физ-?ра|спорт|физкультур\S*)(?=[^\p{L}\p{N}]|$)/giu },
@@ -4982,8 +5024,8 @@ function generateSmartRoutine(query = '', cycle = 1, comp = 'normal_comp') {
       { name: 'Обществознание',  regex: /(?:^|[^\p{L}\p{N}])(обществ\S*|общаг\S*)(?=[^\p{L}\p{N}]|$)/iu, clean: /(?:^|[^\p{L}\p{N}])(?:дз\s+по|задание\s+по|по|для)?\s*(?:обществ\S*|общаг\S*)(?=[^\p{L}\p{N}]|$)/giu },
       { name: 'Английский язык', regex: /(?:^|[^\p{L}\p{N}])(английск\S*|англ\S*|ин\s*яз|инглиш)(?=[^\p{L}\p{N}]|$)/iu, clean: /(?:^|[^\p{L}\p{N}])(?:дз\s+по|задание\s+по|по|для)?\s*(?:английск\S*|англ\S*|ин\s*яз|инглиш)(?=[^\p{L}\p{N}]|$)/giu },
       { name: 'Информатика',     regex: /(?:^|[^\p{L}\p{N}])(информат\S*|инф[аеу]|информ)(?=[^\p{L}\p{N}]|$)/iu, clean: /(?:^|[^\p{L}\p{N}])(?:дз\s+по|задание\s+по|по|для)?\s*(?:информат\S*|инф[аеу]|информ)(?=[^\p{L}\p{N}]|$)/giu },
-      { name: 'География',       regex: /(?:^|[^\p{L}\p{N}])(географ\S*|геогр|гео)(?=[^\p{L}\p{N}]|$)/iu, clean: /(?:^|[^\p{L}\p{N}])(?:дз\s+по|задание\s+по|по|для)?\s*(?:географ\S*|геогр|гео)(?=[^\p{L}\p{N}]|$)/giu },
-      { name: 'Технология',      regex: /(?:^|[^\p{L}\p{N}])(технолог\S*|труд\S*)(?=[^\p{L}\p{N}]|$)/iu, clean: /(?:^|[^\p{L}\p{N}])(?:дз\s+по|задание\s+по|по|для)?\s*(?:технолог\S*|труд\S*)(?=[^\p{L}\p{N}]|$)/giu },
+      { name: 'География',       regex: /(?:^|[^\p{L}\p{N}])(географ\S*|геогр)(?=[^\p{L}\p{N}]|$)/iu, clean: /(?:^|[^\p{L}\p{N}])(?:дз\s+по|задание\s+по|по|для)?\s*(?:географ\S*|геогр)(?=[^\p{L}\p{N}]|$)/giu },
+      { name: 'Технология',      regex: /(?:^|[^\p{L}\p{N}])(технолог\S*|труд)(?=[^\p{L}\p{N}]|$)/iu, clean: /(?:^|[^\p{L}\p{N}])(?:дз\s+по|задание\s+по|по|для)?\s*(?:технолог\S*|труд)(?=[^\p{L}\p{N}]|$)/giu },
       { name: 'ОБЖ',             regex: /(?:^|[^\p{L}\p{N}])(обж)(?=[^\p{L}\p{N}]|$)/iu, clean: /(?:^|[^\p{L}\p{N}])(?:дз\s+по|задание\s+по|по|для)?\s*(?:обж)(?=[^\p{L}\p{N}]|$)/giu }
     ];
 
@@ -5066,7 +5108,7 @@ function generateSmartRoutine(query = '', cycle = 1, comp = 'normal_comp') {
         remaining = `${remaining.slice(0, subjectStart)} ${remaining.slice(subjectMatch.end)}`;
 
          const subjectKey = normalizeSubject(detectedSubj);
-         for (let day = 1; day <= 5 && !detectedDay; day++) {
+         for (let day = 1; day <= getMaxSchoolDay() && !detectedDay; day++) {
            const scheduled = (state.schedule[day] || []).find(name => isSameSubjectName(name, detectedSubj));
            if (scheduled) {
              detectedSubj = getLessonName(scheduled);
@@ -5077,7 +5119,7 @@ function generateSmartRoutine(query = '', cycle = 1, comp = 'normal_comp') {
 
       // Stage 2: extract and remove a due-date phrase.
       const numericDateMatch = remaining.match(/(?:^|[^\p{L}\p{N}])(?:(?:к|на|до)\s+)?(\d{1,2})[./](\d{1,2})(?:[./](\d{2,4}))?(?=[^\p{L}\p{N}]|$)/iu);
-      const namedDateMatch = remaining.match(/(?:^|[^\p{L}\p{N}])(?:(?:в|во|к|на|до)\s+)?(?:послезавтра|завтра|сегодня|(?:следующ\S*\s+)?(?:понедельник\S*|вторник\S*|сред\S*|четверг\S*|пятниц\S*|суббот\S*|воскресень\S*|выходны\S*))(?=[^\p{L}\p{N}]|$)/iu);
+       const namedDateMatch = remaining.match(/(?:^|[^\p{L}\p{N}])(?:(?:в|во|к|на|до)\s+)?(?:послезавтра|завтра|сегодня|(?:следующ\S*\s+)?(?:понедельник\S*|вторник\S*|среда|среду|среде|средой|средою|четверг\S*|пятниц\S*|суббот\S*|воскресень\S*|выходны\S*))(?=[^\p{L}\p{N}]|$)/iu);
       const now = new Date();
       if (numericDateMatch) {
         const day = Number(numericDateMatch[1]);
@@ -5108,7 +5150,7 @@ function generateSmartRoutine(query = '', cycle = 1, comp = 'normal_comp') {
           detectedDue = getLocalToday(now);
         } else {
           const weekdayPatterns = [
-            [/понедельник/u, 1], [/вторник/u, 2], [/сред/u, 3], [/четверг/u, 4],
+            [/понедельник/u, 1], [/вторник/u, 2], [/среда|среду|среде|средой|средою/u, 3], [/четверг/u, 4],
             [/пятниц/u, 5], [/суббот/u, 6], [/воскрес/u, 7], [/выходны/u, 6]
           ];
           const weekday = weekdayPatterns.find(([pattern]) => pattern.test(phrase));
@@ -5120,7 +5162,8 @@ function generateSmartRoutine(query = '', cycle = 1, comp = 'normal_comp') {
             // Воскресенье → понедельник
             if (date.getDay() === 0) date.setDate(date.getDate() + 1);
             detectedDue = getLocalToday(date);
-            if (dayNumber <= 5) detectedDay = String(dayNumber);
+            const resolvedDay = date.getDay() || 7;
+            if (resolvedDay <= getMaxSchoolDay()) detectedDay = String(resolvedDay);
           }
         }
         if (detectedDue) remaining = remaining.replace(namedDateMatch[0], ' ');
@@ -5130,7 +5173,7 @@ function generateSmartRoutine(query = '', cycle = 1, comp = 'normal_comp') {
          detectedDue = getNextLessonDate(detectedSubj);
          if (detectedDue && isValidDate(detectedDue)) {
            const dueWeekday = new Date(detectedDue + 'T00:00:00').getDay() || 7;
-           if (dueWeekday >= 1 && dueWeekday <= 5) {
+           if (dueWeekday >= 1 && dueWeekday <= getMaxSchoolDay()) {
              detectedDay = String(dueWeekday);
              const scheduledOnDueDay = (state.schedule[dueWeekday] || []).find(name => isSameSubjectName(name, detectedSubj));
              if (scheduledOnDueDay) detectedSubj = getLessonName(scheduledOnDueDay);
@@ -5254,7 +5297,7 @@ function generateSmartRoutine(query = '', cycle = 1, comp = 'normal_comp') {
      }
 
     function normalizeSchedule(v) {
-      const out = { 1: [], 2: [], 3: [], 4: [], 5: [] };
+      const out = { 1: [], 2: [], 3: [], 4: [], 5: [], 6: [] };
       if (v && typeof v === 'object' && !Array.isArray(v)) {
         Object.keys(out).forEach(d => {
           if (Array.isArray(v[d])) {
@@ -5279,7 +5322,7 @@ function generateSmartRoutine(query = '', cycle = 1, comp = 'normal_comp') {
   text = text.charAt(0).toUpperCase() + text.slice(1);
   const rawId = typeof t.id === 'string' ? t.id : '';
   const id = /^[A-Za-z0-9_-]{1,64}$/.test(rawId) ? rawId : newId();
-  const day = ['1', '2', '3', '4', '5'].includes(String(t.day)) ? String(t.day) : '';
+  const day = ['1', '2', '3', '4', '5', '6'].includes(String(t.day)) ? String(t.day) : '';
   const subj = String(t.subj || 'самостоятельно').trim().slice(0, 60);
   const rawDue = typeof t.due === 'string' ? t.due.trim() : '';
   const due = isValidDate(rawDue) ? rawDue : '';
@@ -5365,11 +5408,12 @@ function generateSmartRoutine(query = '', cycle = 1, comp = 'normal_comp') {
       state.archive = normalizeTaskList(readJSON('ep_archive', []));
       state.focus = normalizeFocus(readJSON('ep_focus', {}));
       const done = readRaw('ep_done');
+      const completedArchiveCount = state.archive.filter(a => a.closedReason !== 'overdue').length;
       // Счётчик выполненных хранится отдельно от архива, поэтому очистка архива его не сбрасывает.
-      // Для старых версий, где такого ключа не было, берём длину архива.
+      // Для старых версий, где такого ключа не было, берём число выполненных в архиве (без просроченных).
       state.doneTotal = Math.max(
-        done !== null ? Math.max(0, toInt(done, 0)) : state.archive.length,
-        state.archive.length
+        done !== null ? Math.max(0, toInt(done, 0)) : completedArchiveCount,
+        completedArchiveCount
       );
       state.notif = readRaw('ep_notif') === 'true';
       state.lessonNotif = readRaw('ep_lesson_notif') !== 'false';
@@ -5383,6 +5427,7 @@ function generateSmartRoutine(query = '', cycle = 1, comp = 'normal_comp') {
        state.sound = readRaw('ep_sound') !== 'false';
        state.showStreak = readRaw('ep_show_streak') !== 'false';
        const sm = readRaw('ep_sync_mode'); if (['auto', 'cloud', 'local', 'manual'].includes(sm)) state.syncMode = sm;
+       if (new Date().getDay() === 6 && hasSaturdaySchedule()) state.curDay = 6;
        updateDaysConfig();
 
     }
@@ -5673,7 +5718,7 @@ function generateSmartRoutine(query = '', cycle = 1, comp = 'normal_comp') {
 
     function getOverviewLessonStatus(now = new Date()) {
       const wd = now.getDay();
-      if (wd < 1 || wd > 5) return null;
+      if (wd < 1 || wd > getMaxSchoolDay()) return null;
       const timed = (state.schedule[wd] || [])
         .map(parseLessonEntry)
         .filter(e => e.name && e.time && e.startMin >= 0 && e.endMin > e.startMin)
@@ -5758,7 +5803,7 @@ function generateSmartRoutine(query = '', cycle = 1, comp = 'normal_comp') {
     function checkLessonNotifications(now = new Date()) {
       if (!isLessonNotifActive()) return null;
       const wd = now.getDay();
-      if (wd < 1 || wd > 5) return null;
+      if (wd < 1 || wd > getMaxSchoolDay()) return null;
       const timed = (state.schedule[wd] || [])
         .map(parseLessonEntry)
         .filter(e => e.name && e.time && e.startMin >= 0 && e.endMin > e.startMin)
@@ -5855,10 +5900,19 @@ function generateSmartRoutine(query = '', cycle = 1, comp = 'normal_comp') {
       row.innerHTML = '';
       let visibleDays = 0;
 
-      for (let d = 1; d <= 5; d++) {
+      const maxDay = (hasSaturdaySchedule() || state.tasks.some(t => t.day === '6')) ? 6 : 5;
+      const daysWithTasks = [];
+      for (let d = 1; d <= maxDay; d++) {
         const cnt = state.tasks.filter(t => t.day === String(d)).length;
-        // Показываем дни с задачами ЛИБО текущий выбранный день, чтобы навигация не исчезала
-        if (cnt === 0 && d !== state.curDay) continue;
+        if (cnt > 0) daysWithTasks.push(d);
+      }
+      if (daysWithTasks.length && !daysWithTasks.includes(state.curDay)) {
+        state.curDay = daysWithTasks[0];
+      }
+
+      for (let d = 1; d <= maxDay; d++) {
+        const cnt = state.tasks.filter(t => t.day === String(d)).length;
+        if (cnt === 0) continue;
         visibleDays++;
 
         const div = document.createElement('div');
@@ -5964,7 +6018,10 @@ function generateSmartRoutine(query = '', cycle = 1, comp = 'normal_comp') {
       });
       
       const titleOverdue = overdue ? `(${overdue}) ` : '';
-      document.title = titleOverdue + DEFAULT_TITLE;
+      const timerOwnsTitle = typeof timerIsActive === 'function'
+        && timerIsActive()
+        && (tState.running || tState.leftMs > 0);
+      if (!timerOwnsTitle) document.title = titleOverdue + DEFAULT_TITLE;
     }
 
     // Оценка срочности: 70% срок + 30% сложность, но перемножением —
@@ -6051,7 +6108,7 @@ function generateSmartRoutine(query = '', cycle = 1, comp = 'normal_comp') {
       } else {
         $('aiConfirmTitle').textContent = '📅 AI-план недели';
         $('aiConfirmHeading').textContent = 'составить AI-план на неделю?';
-        $('aiConfirmDesc').textContent = `нейросеть распределит ${count} ${pluralTasks(count)} по учебным дням (пн–пт) с учётом школьного расписания и сроков сдачи.`;
+        $('aiConfirmDesc').textContent = `нейросеть распределит ${count} ${pluralTasks(count)} по учебным дням (${hasSaturdaySchedule() ? 'пн–сб' : 'пн–пт'}) с учётом школьного расписания и сроков сдачи.`;
         $('aiConfirmSubmitBtn').textContent = 'составить план ✨';
       }
       $('aiConfirmQuota').textContent = `осталось AI-запросов: ${remaining} из ${AI_RATE_LIMIT} в минуту`;
@@ -6107,7 +6164,7 @@ function generateSmartRoutine(query = '', cycle = 1, comp = 'normal_comp') {
         let changed = 0;
         for (const p of priorities) {
           const task = state.tasks.find(t => t.id === p.id);
-          if (task && p.prio && ['urgent', 'important', 'normal', 'later'].includes(p.prio)) {
+          if (task && p.prio && VALID_PRIO.includes(p.prio)) {
             if (task.prio !== p.prio) changed++;
             task.prio = p.prio;
           }
@@ -6168,8 +6225,10 @@ function generateSmartRoutine(query = '', cycle = 1, comp = 'normal_comp') {
       aiTaskActionPending = true;
       try {
         const prevDays = state.tasks.map(t => ({ id: t.id, day: t.day }));
+        const maxDay = getMaxSchoolDay();
+        const allowedDays = ['1', '2', '3', '4', '5', '6'].slice(0, maxDay);
         const cleanSchedule = {};
-        for (let d = 1; d <= 5; d++) {
+        for (let d = 1; d <= maxDay; d++) {
           cleanSchedule[d] = (state.schedule[d] || []).map(getLessonName).filter(Boolean);
         }
         recordAiRequest();
@@ -6188,7 +6247,7 @@ function generateSmartRoutine(query = '', cycle = 1, comp = 'normal_comp') {
         let changed = 0;
         for (const a of assignments) {
           const task = state.tasks.find(t => t.id === a.id);
-          if (task && a.day && ['1', '2', '3', '4', '5'].includes(String(a.day))) {
+          if (task && a.day && allowedDays.includes(String(a.day))) {
             const nextDay = String(a.day);
             if (task.day !== nextDay) changed++;
             task.day = nextDay;
@@ -6260,7 +6319,26 @@ function generateSmartRoutine(query = '', cycle = 1, comp = 'normal_comp') {
     }
 
     // ---------- Расписание ----------
-    function updateDaysConfig() {}
+    function syncSaturdayOption(selectEl, enabled) {
+      if (!selectEl) return;
+      const existing = selectEl.querySelector('option[value="6"]');
+      if (enabled && !existing) {
+        const opt = document.createElement('option');
+        opt.value = '6';
+        opt.textContent = 'суббота';
+        selectEl.appendChild(opt);
+      } else if (!enabled && existing) {
+        if (selectEl.value === '6') selectEl.value = selectEl.id === 'schedDay' ? '1' : '';
+        existing.remove();
+      }
+    }
+    function updateDaysConfig() {
+      const hasSat = hasSaturdaySchedule();
+      syncSaturdayOption($('schedDay'), hasSat);
+      syncSaturdayOption($('addDay'), hasSat);
+      syncSaturdayOption($('editDay'), hasSat);
+      if (!hasSat && state.curDay === 6) state.curDay = 5;
+    }
 
     let openSchedDays = new Set();
     let schedEditorOpen = false;
@@ -6287,7 +6365,8 @@ function generateSmartRoutine(query = '', cycle = 1, comp = 'normal_comp') {
       const layout = state.schedLayout || 'horizontal';
       const now = new Date();
 
-      for (let d = 1; d <= 5; d++) {
+      const maxDay = getMaxSchoolDay();
+      for (let d = 1; d <= maxDay; d++) {
         const les = state.schedule[d] || [];
         const entries = les.map(parseLessonEntry).filter(e => e.name);
         const card = document.createElement('div');
@@ -6305,7 +6384,7 @@ function generateSmartRoutine(query = '', cycle = 1, comp = 'normal_comp') {
                 ${hasLive ? '<span class="sched-live-badge">сейчас идет</span>' : ''}
               </span>
               <span style="font-size:11px;color:var(--muted);">
-                ${entries.length ? `${entries.length} уроков` : 'пусто'}
+                ${entries.length ? `${pluralLessons(entries.length)}` : 'пусто'}
                 <span class="sched-acc-chevron">▾</span>
               </span>
             </div>
@@ -6334,7 +6413,7 @@ function generateSmartRoutine(query = '', cycle = 1, comp = 'normal_comp') {
           card.innerHTML = `
             <div style="display:flex;justify-content:space-between;font-weight:800;font-size:14px;margin-bottom:6px;">
               <span>${DAYS[d]}</span>
-              <span style="font-size:11px;color:var(--muted);">${entries.length ? `${entries.length} уроков` : 'пусто'}</span>
+              <span style="font-size:11px;color:var(--muted);">${entries.length ? `${pluralLessons(entries.length)}` : 'пусто'}</span>
             </div>
             <div>${entries.length
               ? `<div class="sched-vertical-list">${entries.map((entry, idx) => {
@@ -6364,7 +6443,7 @@ function generateSmartRoutine(query = '', cycle = 1, comp = 'normal_comp') {
           card.innerHTML = `
             <div style="display:flex;justify-content:space-between;font-weight:800;font-size:14px;margin-bottom:6px;">
               <span>${DAYS[d]}</span>
-              <span style="font-size:11px;color:var(--muted);">${uniqueNames.length ? `${uniqueNames.length} уроков` : 'пусто'}</span>
+              <span style="font-size:11px;color:var(--muted);">${uniqueNames.length ? `${pluralLessons(uniqueNames.length)}` : 'пусто'}</span>
             </div>
             <div>${uniqueNames.length
               ? uniqueNames.map(name => `<span class="badge badge-neutral">${esc(name)}</span>`).join('')
@@ -6385,15 +6464,14 @@ function generateSmartRoutine(query = '', cycle = 1, comp = 'normal_comp') {
       if (!(d in state.schedule)) { showToast('выберите день недели', '!'); return; }
       const { list, truncated } = parseLessons($('schedInput').value);
       state.schedule[d] = list;
+      updateDaysConfig();
+      if (d === '6' && !list.length) loadSchedDay();
       save();
       renderSchedule();
       renderOverview();
       fillSubjects($('addSubj'), $('addSubjOther'), $('addDay').value, $('addSubj').value);
       const base = list.length ? `расписание на ${DAYS[d]} сохранено` : `расписание на ${DAYS[d]} очищено`;
       showToast(truncated ? base + ' (длинные названия сокращены)' : base, truncated ? '!' : '');
-      if (!state.schedSaved && list.length) {
-        showModal($('schedConfirmModal'), $('schedConfirmYes'));
-      }
     }
 
     function updateAddTabVisibility() {
@@ -6571,13 +6649,15 @@ function generateSmartRoutine(query = '', cycle = 1, comp = 'normal_comp') {
           while (state.tasks.some(task => task.id === id) || state.archive.some(task => task.id === id)) id = newId();
           let due = typeof rawTask.due === 'string' && isValidDate(rawTask.due.trim()) ? rawTask.due.trim() : '';
           if (!due && rawTask.subj) due = getNextLessonDate(rawTask.subj);
-          let day = ['1', '2', '3', '4', '5'].includes(String(rawTask.day)) ? String(rawTask.day) : '';
+          const maxDay = getMaxSchoolDay();
+          const allowedDays = ['1', '2', '3', '4', '5', '6'].slice(0, maxDay);
+          let day = allowedDays.includes(String(rawTask.day)) ? String(rawTask.day) : '';
           if (!day && due && isValidDate(due)) {
             const wd = new Date(due + 'T00:00:00').getDay() || 7;
-            day = wd <= 5 ? String(wd) : '1';
+            day = wd <= maxDay ? String(wd) : '1';
           }
           if (!day && rawTask.subj) {
-            for (let d = 1; d <= 5; d++) {
+            for (let d = 1; d <= maxDay; d++) {
               if ((state.schedule[d] || []).some(s => isSameSubjectName(s, rawTask.subj))) {
                 day = String(d);
                 break;
@@ -6632,7 +6712,8 @@ function generateSmartRoutine(query = '', cycle = 1, comp = 'normal_comp') {
         showToast('в плане уже 150 задач! завершите старые перед добавлением', '!');
         return;
       }
-      const text = parseTaskNaturalInput($('addText').value, { commit: true });
+      const rawInput = $('addText').value;
+      const text = parseTaskNaturalInput(rawInput, { commit: false });
       if (!text) { showToast('введите текст задания', '!'); return; }
       if (!/[\p{L}\p{N}]/u.test(text) || text.length < 2) {
         showToast('введите осмысленный текст задания (минимум 2 символа)', '!');
@@ -6642,7 +6723,7 @@ function generateSmartRoutine(query = '', cycle = 1, comp = 'normal_comp') {
       if (!isDayEnabled(day)) {
         const dueVal = ($('addDue').value || '').trim();
         const dueWd = isValidDate(dueVal) ? (new Date(dueVal + 'T00:00:00').getDay() || 7) : 0;
-        day = (dueWd >= 1 && dueWd <= 5) ? String(dueWd) : String(state.curDay || 1);
+        day = (dueWd >= 1 && dueWd <= getMaxSchoolDay()) ? String(dueWd) : String(state.curDay || 1);
         $('addDay').value = day;
         fillSubjects($('addSubj'), $('addSubjOther'), day, 'самостоятельно');
       }
@@ -7197,7 +7278,8 @@ function generateSmartRoutine(query = '', cycle = 1, comp = 'normal_comp') {
 
       state.tasks.unshift(item);
       if (wasCompleted) {
-        state.doneTotal = Math.max(state.archive.length, state.doneTotal - 1);
+        const remainingCompleted = state.archive.filter(a => a.closedReason !== 'overdue').length;
+        state.doneTotal = Math.max(remainingCompleted, state.doneTotal - 1);
       }
       save();
       renderAll();
@@ -7221,8 +7303,10 @@ function generateSmartRoutine(query = '', cycle = 1, comp = 'normal_comp') {
     }
 
     // ---------- Таймер ----------
+    const TIMER_STORAGE_KEY = 'sf_timer_state';
     let timerInt = null;
     let lastSaveAt = 0;
+    let lastTimerSaveAt = 0;
     let wakeLock = null;
     let lastRenderedSec = -1;
     let tState = { id: null, phase: 'work', cycle: 1, taskComp: 'medium', totalMs: 0, leftMs: 0, endAt: 0, lastTs: 0, running: false };
@@ -7231,12 +7315,174 @@ function generateSmartRoutine(query = '', cycle = 1, comp = 'normal_comp') {
     let breakStepLeftMs = 0;
     let breakStepTotalMs = 0;
     let breakStepPauseUntil = 0;
+    let breakStepTickAt = 0;
     let breakRoutineComplete = false;
     let breakRoutineLoading = false;
     let breakRoutineRequestId = 0;
     let breakPlanGeneratedByAI = false;
     let aiUnreachable = false;
     let timerDigitsHidden = false;
+
+    function saveTimerState() {
+      if (resetting) return;
+      if (!timerIsActive() && tState.leftMs <= 0) {
+        clearTimerState();
+        return;
+      }
+      try {
+        const snapshot = {
+          tState: {
+            id: tState.id || null,
+            subj: tState.subj || '',
+            taskText: tState.taskText || '',
+            phase: tState.phase || 'work',
+            cycle: tState.cycle || 1,
+            taskComp: tState.taskComp || 'normal_comp',
+            totalMs: tState.totalMs || 0,
+            leftMs: tState.leftMs || 0,
+            endAt: tState.endAt || 0,
+            lastTs: tState.lastTs || 0,
+            running: Boolean(tState.running),
+            minimized: Boolean(tState.minimized),
+            pausePrepLeft: tState.pausePrepLeft || 0
+          },
+          breakPlan: Array.isArray(breakPlan) ? breakPlan : [],
+          breakStepIdx: breakStepIdx || 0,
+          breakStepLeftMs: breakStepLeftMs || 0,
+          breakStepTotalMs: breakStepTotalMs || 0,
+          breakCategory: $('breakCategory') ? $('breakCategory').textContent : '',
+          breakPlanGeneratedByAI: Boolean(breakPlanGeneratedByAI),
+          breakRoutineComplete: Boolean(breakRoutineComplete),
+          timerDigitsHidden: Boolean(timerDigitsHidden),
+          savedAt: Date.now()
+        };
+        writeRaw(TIMER_STORAGE_KEY, JSON.stringify(snapshot));
+      } catch (e) {}
+    }
+
+    function clearTimerState() {
+      removeRaw(TIMER_STORAGE_KEY);
+    }
+
+    function restoreTimerState() {
+      const saved = readJSON(TIMER_STORAGE_KEY, null);
+      if (!saved || !saved.tState || typeof saved.tState !== 'object') return;
+      const st = saved.tState;
+      if (st.phase !== 'work' && st.phase !== 'break') { clearTimerState(); return; }
+      if (st.id && !state.tasks.some(t => t.id === st.id)) { clearTimerState(); return; }
+
+      tState = {
+        id: st.id || null,
+        subj: String(st.subj || ''),
+        taskText: String(st.taskText || ''),
+        phase: st.phase,
+        cycle: Math.max(1, Number(st.cycle) || 1),
+        taskComp: VALID_COMP.includes(st.taskComp) ? st.taskComp : 'normal_comp',
+        totalMs: Math.max(0, Number(st.totalMs) || 0),
+        leftMs: Math.max(0, Number(st.leftMs) || 0),
+        endAt: Number(st.endAt) || 0,
+        lastTs: Number(st.lastTs) || 0,
+        running: Boolean(st.running),
+        minimized: Boolean(st.minimized),
+        pausePrepLeft: Math.max(0, Number(st.pausePrepLeft) || 0)
+      };
+
+      timerDigitsHidden = Boolean(saved.timerDigitsHidden);
+      if ($('btnHideTimerDigits')) $('btnHideTimerDigits').textContent = timerDigitsHidden ? 'показать' : 'скрыть';
+      $('timerSubj').textContent = tState.subj || (tState.phase === 'break' ? 'перерыв' : 'задание');
+      $('timerTitle').textContent = tState.taskText || (tState.phase === 'break' ? 'разминка' : '');
+
+      if (tState.phase === 'break') {
+        breakPlan = validateBreakSteps(saved.breakPlan);
+        breakPlanGeneratedByAI = Boolean(saved.breakPlanGeneratedByAI);
+        breakRoutineComplete = Boolean(saved.breakRoutineComplete);
+        breakStepIdx = Math.max(0, Number(saved.breakStepIdx) || 0);
+        breakStepTotalMs = Math.max(0, Number(saved.breakStepTotalMs) || 0);
+        breakStepLeftMs = Math.max(0, Number(saved.breakStepLeftMs) || 0);
+        if (typeof saved.breakCategory === 'string' && saved.breakCategory.trim()) {
+          $('breakCategory').textContent = saved.breakCategory;
+        }
+        if (!breakPlan.length && !breakRoutineComplete) {
+          const routine = generateSmartRoutine(`${tState.subj} ${tState.taskText}`, tState.cycle, tState.taskComp);
+          breakPlan = routine.steps;
+          breakStepIdx = 0;
+          if (breakPlan[0]) {
+            breakStepTotalMs = breakPlan[0].dur * 1000;
+            breakStepLeftMs = breakStepTotalMs;
+          }
+          $('breakCategory').textContent = routine.categoryName;
+        }
+      }
+
+      if (tState.running) {
+        const now = Date.now();
+        const upTo = Math.min(now, tState.endAt);
+        const delta = upTo - tState.lastTs;
+        if (delta > 0 && tState.phase === 'work') {
+          addFocusRange(tState.lastTs, upTo);
+          save(false);
+        }
+        tState.lastTs = now;
+        tState.leftMs = Math.max(0, tState.endAt - now);
+        if (tState.leftMs <= 0) {
+          if (tState.phase === 'break' && !tState.id) {
+            clearTimerState();
+            tState.running = false;
+            tState.minimized = false;
+            showToast('разминка завершена');
+            return;
+          }
+          $('timerView').classList.add('active');
+          onPhaseEnd();
+          return;
+        }
+        if (tState.phase === 'break') {
+          breakStepTickAt = now;
+          if (delta > 0 && !breakRoutineComplete && breakPlan.length) {
+            let remDelta = delta;
+            while (remDelta > 0 && !breakRoutineComplete) {
+              if (remDelta < breakStepLeftMs) {
+                breakStepLeftMs -= remDelta;
+                remDelta = 0;
+              } else {
+                remDelta -= breakStepLeftMs;
+                if (breakStepIdx + 1 >= breakPlan.length) {
+                  breakStepLeftMs = 0;
+                  breakRoutineComplete = true;
+                } else {
+                  breakStepIdx += 1;
+                  breakStepTotalMs = breakPlan[breakStepIdx].dur * 1000;
+                  breakStepLeftMs = breakStepTotalMs;
+                }
+              }
+            }
+          }
+        }
+      }
+
+      if (tState.leftMs <= 0 && !tState.running) {
+        clearTimerState();
+        return;
+      }
+
+      updatePhaseUI();
+      updateTimerUI();
+      renderTimerSubtasks(false);
+      if (tState.minimized) {
+        showIsland();
+        setTimerBtn(tState.running);
+        updateIslandUI();
+      } else {
+        $('timerView').classList.add('active');
+        setTimerBtn(tState.running);
+        if (tState.running) keepAwake(true);
+      }
+      if (tState.running) {
+        stopInterval();
+        timerInt = setInterval(tick, 500);
+      }
+      saveTimerState();
+    }
 
     // ---------- Circuit Breaker для AI ----------
     // Гибкий лимит: читается из localStorage, по умолчанию 5
@@ -7395,10 +7641,11 @@ function generateSmartRoutine(query = '', cycle = 1, comp = 'normal_comp') {
       } else {
         setTimerBtn(true);
         timerInt = setInterval(tick, 500);
+        keepAwake(true);
       }
 
-      keepAwake(phase !== 'break');
       save();
+      saveTimerState();
     }
 
     function startBreakCountdown(requestId) {
@@ -7415,6 +7662,7 @@ function generateSmartRoutine(query = '', cycle = 1, comp = 'normal_comp') {
       keepAwake(true);
       updateTimerUI();
       save();
+      saveTimerState();
     }
 
     function tick() {
@@ -7423,12 +7671,17 @@ function generateSmartRoutine(query = '', cycle = 1, comp = 'normal_comp') {
       if (tState.leftMs <= 0) { onPhaseEnd(); return; }
       if (tState.phase === 'break' && !breakRoutineComplete && tState.running) {
         // Если ещё идёт пауза перед упражнением — не тикаем, только обновляем UI
-        if (Date.now() < breakStepPauseUntil) {
+        const nowMs = Date.now();
+        if (nowMs < breakStepPauseUntil) {
+          breakStepTickAt = nowMs;
           updateBreakUI();
           updateTimerUI();
           return;
         }
-        breakStepLeftMs -= 500;
+        if (!breakStepTickAt) breakStepTickAt = nowMs;
+        const stepDelta = nowMs - breakStepTickAt;
+        breakStepTickAt = nowMs;
+        if (stepDelta > 0) breakStepLeftMs -= stepDelta;
         if (breakStepLeftMs <= 0) {
           beep(620, 0.15);
           nextBreakStep(false);
@@ -7437,6 +7690,7 @@ function generateSmartRoutine(query = '', cycle = 1, comp = 'normal_comp') {
         }
       }
       updateTimerUI();
+      if (Date.now() - lastTimerSaveAt > 5000) { lastTimerSaveAt = Date.now(); saveTimerState(); }
       if (Date.now() - lastSaveAt > 15000) { lastSaveAt = Date.now(); save(); }
     }
 
@@ -7450,6 +7704,7 @@ function generateSmartRoutine(query = '', cycle = 1, comp = 'normal_comp') {
       breakStepIdx = 0;
       breakStepLeftMs = 0;
       breakStepTotalMs = 0;
+      clearTimerState();
       updateTimerUI();
       setTimerBtn(false);
       save();
@@ -7649,6 +7904,7 @@ function generateSmartRoutine(query = '', cycle = 1, comp = 'normal_comp') {
         btn.textContent = timerDigitsHidden ? 'показать' : 'скрыть';
       }
       updateTimerUI(true);
+      saveTimerState();
     }
 
     function adjustWorkTimer(deltaMin) {
@@ -7668,6 +7924,7 @@ function generateSmartRoutine(query = '', cycle = 1, comp = 'normal_comp') {
         tState.endAt = now + tState.leftMs;
       }
       save();
+      saveTimerState();
       updateTimerUI();
     }
 
@@ -7690,6 +7947,7 @@ function generateSmartRoutine(query = '', cycle = 1, comp = 'normal_comp') {
       if (tState.running) {
         syncTimer();
         tState.running = false;
+        breakStepTickAt = 0;
         if (tState.phase === 'break' && breakStepPauseUntil > Date.now()) {
           tState.pausePrepLeft = breakStepPauseUntil - Date.now();
         } else {
@@ -7697,6 +7955,7 @@ function generateSmartRoutine(query = '', cycle = 1, comp = 'normal_comp') {
         }
         stopInterval();
         save();
+        saveTimerState();
         setTimerBtn(false);
         keepAwake(false);
       } else if (!breakRoutineLoading && tState.leftMs > 0 && (timerIsActive() || Boolean(tState.minimized))) {
@@ -7711,6 +7970,7 @@ function generateSmartRoutine(query = '', cycle = 1, comp = 'normal_comp') {
         timerInt = setInterval(tick, 500);
         setTimerBtn(true);
         keepAwake(true);
+        saveTimerState();
       }
     }
 
@@ -7720,6 +7980,7 @@ function generateSmartRoutine(query = '', cycle = 1, comp = 'normal_comp') {
       if (!v.classList.contains('active') || v.classList.contains('is-collapsing')) return;
 
       tState.minimized = true;
+      saveTimerState();
       hidePhaseModal();
       keepAwake(false);
 
@@ -7746,6 +8007,7 @@ function generateSmartRoutine(query = '', cycle = 1, comp = 'normal_comp') {
 
     function expandTimer() {
       tState.minimized = false;
+      if (tState.leftMs > 0 || tState.running) saveTimerState();
       hideIsland();
 
       if (tState.running) {
@@ -7993,6 +8255,7 @@ function generateSmartRoutine(query = '', cycle = 1, comp = 'normal_comp') {
       breakStepIdx = 0;
       breakStepLeftMs = 0;
       breakStepTotalMs = 0;
+      clearTimerState();
       updateTimerUI();
       setTimerBtn(false);
       save();
@@ -8014,10 +8277,12 @@ function generateSmartRoutine(query = '', cycle = 1, comp = 'normal_comp') {
       tState.running = false;
       tState.minimized = false;
       tState.id = null;
+      tState.leftMs = 0;
       timerDigitsHidden = false;
       if ($('btnHideTimerDigits')) $('btnHideTimerDigits').textContent = 'скрыть';
       if ($('timerDigits')) delete $('timerDigits').dataset.lastDigits;
       if ($('compactDigits')) delete $('compactDigits').dataset.lastDigits;
+      clearTimerState();
       save();
       const v = $('timerView');
       v.classList.remove('active');
@@ -8236,6 +8501,7 @@ function generateSmartRoutine(query = '', cycle = 1, comp = 'normal_comp') {
       const cur = breakPlan[idx];
       breakStepTotalMs = cur.dur * 1000;
       breakStepLeftMs = breakStepTotalMs;
+      breakStepTickAt = 0;
 
       // Пауза 3.5 секунды перед стартом упражнения только когда таймер запущен
       breakStepPauseUntil = tState.running ? Date.now() + 3500 : 0;
@@ -8262,6 +8528,7 @@ function generateSmartRoutine(query = '', cycle = 1, comp = 'normal_comp') {
       } else {
         loadBreakStep(breakStepIdx + 1);
       }
+      saveTimerState();
     }
 
     function safeSessionGet(key) {
@@ -8507,22 +8774,12 @@ function generateSmartRoutine(query = '', cycle = 1, comp = 'normal_comp') {
       $('btnRefreshAI').disabled = false;
     }
 
-    // Вернулись на вкладку: сверяем отсчёт и заново берём блокировку экрана.
-    document.addEventListener('visibilitychange', async () => {
-      if (document.visibilityState !== 'visible') return;
-      if ($('view-overview')?.classList.contains('active')) renderOverview();
-      if ($('view-schedule')?.classList.contains('active')) renderSchedule();
-      if (tState.running) { keepAwake(true); tick(); return; }
-      if (sbClient) {
-        const { data: { user } } = await sbClient.auth.getUser();
-        if (user) loadFromCloud(user.id, false);
-      }
-    });
-    // При закрытии страницы сохраняем накопленный фокус.
+    // При закрытии страницы сохраняем накопленный фокус и состояние таймера.
     window.addEventListener('pagehide', () => {
       if (resetting) return;
       syncTimer();
       save(false);
+      if (timerIsActive()) saveTimerState();
     });
 
     // ---------- Настройки ----------
@@ -8839,7 +9096,8 @@ function generateSmartRoutine(query = '', cycle = 1, comp = 'normal_comp') {
       state.work = clamp(toInt(d.work, state.work), 1, 180);
       state.rest = clamp(toInt(d.rest, state.rest), 1, 60);
       const dn = toInt(d.doneTotal, NaN);
-      state.doneTotal = Math.max(Number.isFinite(dn) ? Math.max(0, dn) : state.archive.length, state.archive.length);
+      const impCompletedArchive = state.archive.filter(a => a.closedReason !== 'overdue').length;
+      state.doneTotal = Math.max(Number.isFinite(dn) ? Math.max(0, dn) : impCompletedArchive, impCompletedArchive);
       if (d.schoolStart) state.schoolStart = d.schoolStart;
       if (d.schoolEnd) state.schoolEnd = d.schoolEnd;
       if (typeof d.notif === 'boolean') state.notif = d.notif;
@@ -8856,6 +9114,7 @@ function generateSmartRoutine(query = '', cycle = 1, comp = 'normal_comp') {
       state.filter = 'all';
       state.curDay = 1;
       updateDaysConfig();
+      updateAddTabVisibility();
       // Явно на «все задачи», иначе подсветка попадала на кнопку авторасстановки приоритетов.
       setGroupActive(
         [...document.querySelectorAll('#filterChips .chip[data-f]')],
@@ -8973,14 +9232,14 @@ function generateSmartRoutine(query = '', cycle = 1, comp = 'normal_comp') {
         'ср': 3, 'среда': 3, 'wednesday': 3,
         'чт': 4, 'четверг': 4, 'thursday': 4,
         'пт': 5, 'пятница': 5, 'friday': 5,
-        'суббота': 6, 'sat': 6, 'saturday': 6,
+        'сб': 6, 'суб': 6, 'суббота': 6, 'sat': 6, 'saturday': 6,
         'воскресенье': 7, 'sun': 7, 'sunday': 7
       };
       return map[s] || null;
     }
 
     function collectImportedScheduleFromGrid(grid) {
-      const out = { 1: [], 2: [], 3: [], 4: [], 5: [] };
+      const out = { 1: [], 2: [], 3: [], 4: [], 5: [], 6: [] };
       if (!Array.isArray(grid) || !grid.length) return out;
 
       const rows = grid
@@ -8995,7 +9254,7 @@ function generateSmartRoutine(query = '', cycle = 1, comp = 'normal_comp') {
         const dayColSet = new Set();
         for (let i = 0; i < header.length; i++) {
           const day = getDayIndexFromValue(header[i]);
-          if (day && day >= 1 && day <= 5) {
+          if (day && day >= 1 && day <= 6) {
             dayCols[day] = i;
             dayColSet.add(i);
           }
@@ -9021,9 +9280,9 @@ function generateSmartRoutine(query = '', cycle = 1, comp = 'normal_comp') {
         const row = rows[rowIndex];
         const dayMatches = row.map(getDayIndexFromValue).filter(day => day !== null);
         if (rowIndex === headerIdx && dayMatches.length > 1) continue;
-        const foundDay = dayMatches.find(day => day >= 1 && day <= 5);
+        const foundDay = dayMatches.find(day => day >= 1 && day <= 6);
         if (foundDay) activeSectionDay = foundDay;
-        else if (dayMatches.some(day => day > 5)) {
+        else if (dayMatches.some(day => day > 6)) {
           activeSectionDay = null;
           continue;
         }
@@ -9113,16 +9372,17 @@ function generateSmartRoutine(query = '', cycle = 1, comp = 'normal_comp') {
     // Приводит ответ AI к {1:[...],2:[...],3:[...],4:[...],5:[...]}
     // Возвращает null, если данных нет или формат не распознан.
     function normalizeImportedSchedule(raw) {
-      const out = { 1: [], 2: [], 3: [], 4: [], 5: [] };
+      const out = { 1: [], 2: [], 3: [], 4: [], 5: [], 6: [] };
       if (!raw || typeof raw !== 'object' || Array.isArray(raw)) return null;
 
       const DAY_MAP = {
-        '1': 1, '2': 2, '3': 3, '4': 4, '5': 5,
+        '1': 1, '2': 2, '3': 3, '4': 4, '5': 5, '6': 6,
         'пн': 1, 'пон': 1, 'понедельник': 1, 'monday': 1,
         'вт': 2, 'втор': 2, 'вторник': 2, 'tuesday': 2,
         'ср': 3, 'сред': 3, 'среда': 3, 'wednesday': 3,
         'чт': 4, 'чет': 4, 'четверг': 4, 'thursday': 4,
-        'пт': 5, 'пят': 5, 'пятница': 5, 'friday': 5
+        'пт': 5, 'пят': 5, 'пятница': 5, 'friday': 5,
+        'сб': 6, 'суб': 6, 'суббота': 6, 'saturday': 6
       };
 
       let foundAny = false;
@@ -9144,8 +9404,8 @@ function generateSmartRoutine(query = '', cycle = 1, comp = 'normal_comp') {
     }
 
     function mergeImportedScheduleTimes(aiSched, localSched) {
-      const out = { 1: [], 2: [], 3: [], 4: [], 5: [] };
-      for (let d = 1; d <= 5; d++) {
+      const out = { 1: [], 2: [], 3: [], 4: [], 5: [], 6: [] };
+      for (let d = 1; d <= 6; d++) {
         const aiList = (aiSched[d] || []).map(parseLessonEntry);
         const localList = (localSched[d] || []).map(parseLessonEntry);
         const usedLocal = new Set();
@@ -9195,7 +9455,16 @@ function generateSmartRoutine(query = '', cycle = 1, comp = 'normal_comp') {
       reader.onload = async ev => {
         try {
           const data = ev.target.result;
-          const workbook = XLSX.read(data, { type: 'array', cellDates: true });
+          let workbook;
+          if (/\.csv$/i.test(file.name)) {
+            let csvStr = new TextDecoder('utf-8').decode(data);
+            if (csvStr.includes('\uFFFD')) {
+              try { csvStr = new TextDecoder('windows-1251').decode(data); } catch (e) {}
+            }
+            workbook = XLSX.read(csvStr, { type: 'string', cellDates: true });
+          } else {
+            workbook = XLSX.read(data, { type: 'array', cellDates: true });
+          }
           if (!workbook.SheetNames || !workbook.SheetNames.length) {
             showToast('в файле нет листов с расписанием', '!');
             return;
@@ -9272,9 +9541,11 @@ function generateSmartRoutine(query = '', cycle = 1, comp = 'normal_comp') {
           }
 
           // 6. Показываем превью ДО применения
-          const perDay = [1, 2, 3, 4, 5].map(d => (importedSchedule[d] || []).length);
+          const hasSat = Array.isArray(importedSchedule[6]) && importedSchedule[6].length > 0;
+          const daysToShow = hasSat ? [1, 2, 3, 4, 5, 6] : [1, 2, 3, 4, 5];
+          const perDay = daysToShow.map(d => (importedSchedule[d] || []).length);
           const total = perDay.reduce((a, b) => a + b, 0);
-          const preview = `пн:${perDay[0]} вт:${perDay[1]} ср:${perDay[2]} чт:${perDay[3]} пт:${perDay[4]}`;
+          const preview = daysToShow.map((d, i) => `${SHORT_DAYS[d]}:${perDay[i]}`).join(' ');
           const source = usedAI ? 'AI' : 'локальный парсер';
           const ok = await askConfirm({
             title: 'импорт расписания',
@@ -9286,8 +9557,8 @@ function generateSmartRoutine(query = '', cycle = 1, comp = 'normal_comp') {
 
           // 7. Применяем
           const backup = JSON.parse(JSON.stringify(state));
-          state.schedule = { 1: [], 2: [], 3: [], 4: [], 5: [] };
-          for (let d = 1; d <= 5; d++) {
+          state.schedule = { 1: [], 2: [], 3: [], 4: [], 5: [], 6: [] };
+          for (let d = 1; d <= 6; d++) {
             const seen = new Set();
             state.schedule[d] = (importedSchedule[d] || [])
               .map(s => String(s).trim())
@@ -9298,6 +9569,7 @@ function generateSmartRoutine(query = '', cycle = 1, comp = 'normal_comp') {
                 return true;
               });
           }
+          updateDaysConfig();
           save();
           renderSchedule();
           renderOverview();
@@ -9307,6 +9579,9 @@ function generateSmartRoutine(query = '', cycle = 1, comp = 'normal_comp') {
           showToast(`${usedAI ? 'AI ' : ''}импортировал ${total} уроков`);
           importBackup = backup;
           setDisplay('btnUndoImport', true);
+          if (!state.schedSaved && total > 0) {
+            showModal($('schedConfirmModal'), $('schedConfirmYes'));
+          }
 
         } catch (err) {
           console.error('import schedule error:', err);
@@ -9342,7 +9617,7 @@ function generateSmartRoutine(query = '', cycle = 1, comp = 'normal_comp') {
           return;
         }
         if (typeof d.version === 'number' && d.version > DATA_VERSION) {
-          showToast('файл создан в более новой версии eduplan', '!');
+          showToast('файл создан в более новой версии studyflow', '!');
           return;
         }
         // Обязательные разделы: без них файл нельзя считать копией.
@@ -9398,6 +9673,7 @@ function generateSmartRoutine(query = '', cycle = 1, comp = 'normal_comp') {
       Object.assign(state, importBackup);
       importBackup = null;
       updateDaysConfig();
+      updateAddTabVisibility();
       // Отменять больше нечего — кнопка не нужна.
       setDisplay('btnUndoImport', false);
       save();
@@ -9466,6 +9742,7 @@ function generateSmartRoutine(query = '', cycle = 1, comp = 'normal_comp') {
         keys.forEach(key => localStorage.removeItem(key));
         removeRaw(AI_RATE_STORAGE_KEY);
         removeRaw('sf_last_synced_user');
+        clearTimerState();
         try { sessionStorage.clear(); } catch (e) {}
       } catch (err) {
         resetting = false;
@@ -9517,7 +9794,7 @@ function generateSmartRoutine(query = '', cycle = 1, comp = 'normal_comp') {
         e.target.style.height = e.target.scrollHeight + 'px';
         parseTaskNaturalInput(e.target.value);
       });
-      $('addText').addEventListener('blur', e => parseTaskNaturalInput(e.target.value, { commit: true }));
+      $('addText').addEventListener('blur', e => parseTaskNaturalInput(e.target.value));
 
       // Защита ручного выбора: помечаем заблокированными при изменении
       $('addSubj').addEventListener('change', () => {
@@ -9886,6 +10163,7 @@ function generateSmartRoutine(query = '', cycle = 1, comp = 'normal_comp') {
       checkAIAvailability();
       scheduleAiAvailabilityRefresh();
       setInterval(() => {
+        checkAutoArchive();
         if ($('view-overview')?.classList.contains('active')) {
           renderOverview();
         }
@@ -9895,16 +10173,35 @@ function generateSmartRoutine(query = '', cycle = 1, comp = 'normal_comp') {
         }
         checkLessonNotifications();
       }, 20000);
-      document.addEventListener('visibilitychange', () => {
-        if (document.visibilityState === 'visible') {
-          if ($('view-overview')?.classList.contains('active')) renderOverview();
-          checkLessonNotifications();
+      document.addEventListener('visibilitychange', async () => {
+        if (document.visibilityState === 'hidden') {
+          if (!resetting && timerIsActive()) {
+            syncTimer();
+            save(false);
+            saveTimerState();
+          }
+          return;
+        }
+        checkAutoArchive();
+        if ($('view-overview')?.classList.contains('active')) renderOverview();
+        if ($('view-schedule')?.classList.contains('active')) renderSchedule();
+        checkLessonNotifications();
+        if (tState.running) { keepAwake(true); tick(); return; }
+        if (sbClient && !IS_FILE_PROTOCOL && navigator.onLine) {
+          try {
+            const { data } = await sbClient.auth.getUser();
+            if (data?.user) loadFromCloud(data.user.id, false);
+          } catch (e) {}
         }
       });
       checkLessonNotifications();
-            window.addEventListener('online', () => {
+      window.addEventListener('online', () => {
         checkAIAvailability();
         showToast('подключение к сети восстановлено', '🌐');
+        if (sbClient && !IS_FILE_PROTOCOL && isAuthenticated) {
+          if (readRaw('ep_sync_dirty') === '1' && state.syncMode !== 'manual') save(true);
+          else checkUser();
+        }
       });
       window.addEventListener('offline', () => {
         checkAIAvailability();
@@ -9939,6 +10236,7 @@ function generateSmartRoutine(query = '', cycle = 1, comp = 'normal_comp') {
 
       checkAutoArchive();
       renderAll();
+      restoreTimerState();
 
       // Запуск наблюдателя за скроллом заголовков
       initTitleScrollObserver();
@@ -9971,6 +10269,11 @@ function generateSmartRoutine(query = '', cycle = 1, comp = 'normal_comp') {
       if (loadWarnings.length) {
         showToast('часть данных повреждена и сохранена отдельно (ключи ep_corrupt_*)', '!');
       }
+      if (IS_FILE_PROTOCOL && !state.welcomeShown) {
+        setTimeout(() => {
+          showToast('режим локального файла: облако и PWA работают только через http/https', 'i', 6000);
+        }, 800);
+      }
       checkUser();
 
       // Очистка Dynamic Island при отсутствии активной задачи
@@ -9979,7 +10282,7 @@ function generateSmartRoutine(query = '', cycle = 1, comp = 'normal_comp') {
       // Окно приветствия — показываем если включено в настройках
       if (state.welcomeShown) {
         const m = $('welcomeModal');
-        if (m) { m.classList.add('active'); m.removeAttribute('hidden'); }
+        if (m) { m.removeAttribute('hidden'); showModal(m, m.querySelector('.btn-main')); }
       } else {
         startOnboardingTour();
       }
@@ -9995,7 +10298,7 @@ function generateSmartRoutine(query = '', cycle = 1, comp = 'normal_comp') {
 
     function closeWelcomeModal() {
       const m = $('welcomeModal');
-      if (m) { m.classList.remove('active'); m.setAttribute('hidden', ''); }
+      if (m) { hideModal(m); m.setAttribute('hidden', ''); }
       if (state.welcomeShown) {
         state.welcomeShown = false;
         if ($('setShowWelcome')) $('setShowWelcome').checked = false;

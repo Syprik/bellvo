@@ -1,7 +1,7 @@
 // service worker для studyflow
 // bump SW_VERSION при каждом обновлении index.html, чтобы клиент подхватил новую версию
 
-const SW_VERSION = 'v1.1.6';
+const SW_VERSION = 'v1.1.8';
 const APP_CACHE = `studyflow-app-${SW_VERSION}`;
 const RUNTIME_CACHE = `studyflow-runtime-${SW_VERSION}`;
 const CDN_CACHE = `studyflow-cdn-${SW_VERSION}`;
@@ -190,8 +190,10 @@ self.addEventListener('message', event => {
 async function networkFirstNavigate(req) {
   try {
     const fresh = await fetch(req);
-    const cache = await caches.open(APP_CACHE);
-    cache.put(req, fresh.clone());
+    if (fresh && fresh.ok) {
+      const cache = await caches.open(APP_CACHE);
+      cache.put(req, fresh.clone()).catch(() => {});
+    }
     return fresh;
   } catch {
     const cached = (await caches.match(req, { ignoreSearch: true }))
