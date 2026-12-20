@@ -1,0 +1,4 @@
+project_id = "studyflow"
+
+[functions.lesson-push]
+verify_jwt = false
