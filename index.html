@@ -625,9 +625,48 @@
         opacity: 0;
         transform: translateY(8px) scale(0.99);
       }
-      100% {
-        opacity: 1;
-        transform: translateY(0) scale(1);
+
+     function isSameSubjectName(a, b) {
+       const na = getLessonName(a).toLocaleLowerCase('ru').replace(/ё/g, 'е').trim();
+       const nb = getLessonName(b).toLocaleLowerCase('ru').replace(/ё/g, 'е').trim();
+       if (!na || !nb) return false;
+       if (na === nb) return true;
+       if (typeof MASTER_SUBJECTS !== 'undefined') {
+         const ma = MASTER_SUBJECTS.find(item => item.name.toLocaleLowerCase('ru') === na || item.regex.test(na));
+         const mb = MASTER_SUBJECTS.find(item => item.name.toLocaleLowerCase('ru') === nb || item.regex.test(nb));
+         if (ma && mb) return ma.name === mb.name;
+       }
+       return false;
+     }
+
+       function getNextLessonDate(subjName) {
+        if (!subjName) return '';
+        const today = new Date();
+        const matchingDays = [];
+        const maxDay = getMaxSchoolDay();
+        for (let d = 1; d <= maxDay; d++) {
+          const list = state.schedule[d] || [];
+          if (list.some(l => isSameSubjectName(l, subjName))) matchingDays.push(d);
+        }
+        if (!matchingDays.length) return '';
+
+        const todayWd = today.getDay() || 7;
+        if (matchingDays.includes(todayWd)) {
+          const nowMin = today.getHours() * 60 + today.getMinutes();
+          const todays = (state.schedule[todayWd] || [])
+            .map(parseLessonEntry)
+            .filter(e => e.name && isSameSubjectName(e.name, subjName));
+          const timed = todays.filter(e => e.endMin > e.startMin && e.startMin >= 0);
+          if (!timed.length || timed.some(e => e.endMin > nowMin)) return getLocalToday(today);
+        }
+
+        for (let offset = 1; offset <= 7; offset++) {
+          const checkDate = new Date(today);
+          checkDate.setDate(today.getDate() + offset);
+          const dayOfWeek = checkDate.getDay() || 7;
+          if (matchingDays.includes(dayOfWeek)) return getLocalToday(checkDate);
+        }
+        return '';
       }
     }
 
