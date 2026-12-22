@@ -1,4 +1,4 @@
-# StudyFlow — `lesson-push` Edge Function
+# Bellvo — `lesson-push` Edge Function
 
 This folder contains the Supabase Edge Function source for the Web Push lesson scheduler.
 
@@ -52,7 +52,7 @@ Set these in Supabase Dashboard → Edge Functions → Secrets:
 
 ## Behavior
 
-- Reads `user_data.payload.ep_sched`, where `ep_sched` is the JSON string saved by the current StudyFlow app.
+- Reads `user_data.payload.ep_sched`, where `ep_sched` is the JSON string saved by the current Bellvo app.
 - Honors the existing `ep_notif` and `ep_lesson_notif` settings, so a stale subscription cannot override the user's toggles.
 - Accepts the app's saved lesson format: `предмет (08.30-09.15)` (also accepts `:` and hyphen/en dash/em dash separators).
 - Uses each push subscription's IANA timezone and local weekday/date.

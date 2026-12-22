@@ -6,16 +6,16 @@
   <link rel="apple-touch-icon-precomposed" href="./apple-touch-icon.png">
   <meta name="mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-capable" content="yes">
-  <meta name="apple-mobile-web-app-title" content="studyflow">
+  <meta name="apple-mobile-web-app-title" content="bellvo">
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-  <title>studyflow — цифровой школьный планировщик</title>
-  <meta name="description" content="studyflow — умный планировщик для учёбы: расписание уроков, домашние задания, таймер фокуса и умная разминка. Работает без регистрации.">
+  <title>bellvo — цифровой школьный планировщик</title>
+  <meta name="description" content="bellvo — умный планировщик для учёбы: расписание уроков, домашние задания, таймер фокуса и умная разминка. Работает без регистрации.">
   <meta name="theme-color" content="#090b14">
   <meta name="color-scheme" content="dark light">
-  <meta name="author" content="studyflow">
+  <meta name="author" content="bellvo">
   <meta property="og:type" content="website">
-  <meta property="og:title" content="studyflow — цифровой школьный планировщик">
+  <meta property="og:title" content="bellvo — цифровой школьный планировщик">
   <meta property="og:description" content="Расписание, домашние задания, таймер фокуса и умная разминка в стиле Liquid Glass.">
   <link rel="icon" id="appFavicon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Crect width='100' height='100' rx='22' fill='%238e61ff'/%3E%3Ctext x='50' y='72' font-size='62' font-family='sans-serif' font-weight='bold' text-anchor='middle' fill='white'%3E%E2%9D%96%3C/text%3E%3C/svg%3E">
   <script defer src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
@@ -58,7 +58,7 @@
       --day-bg: rgba(255, 255, 255, 0.04);
       --overlay: rgba(5, 7, 16, 0.15);
 
-      /* Градиенты адаптивного логотипа StudyFlow */
+      /* Градиенты адаптивного логотипа Bellvo */
       --sf-flow-1: #00f0ff;
       --sf-flow-mid: #3a86ff;
       --sf-flow-2: #8e61ff;
@@ -625,48 +625,9 @@
         opacity: 0;
         transform: translateY(8px) scale(0.99);
       }
-
-     function isSameSubjectName(a, b) {
-       const na = getLessonName(a).toLocaleLowerCase('ru').replace(/ё/g, 'е').trim();
-       const nb = getLessonName(b).toLocaleLowerCase('ru').replace(/ё/g, 'е').trim();
-       if (!na || !nb) return false;
-       if (na === nb) return true;
-       if (typeof MASTER_SUBJECTS !== 'undefined') {
-         const ma = MASTER_SUBJECTS.find(item => item.name.toLocaleLowerCase('ru') === na || item.regex.test(na));
-         const mb = MASTER_SUBJECTS.find(item => item.name.toLocaleLowerCase('ru') === nb || item.regex.test(nb));
-         if (ma && mb) return ma.name === mb.name;
-       }
-       return false;
-     }
-
-       function getNextLessonDate(subjName) {
-        if (!subjName) return '';
-        const today = new Date();
-        const matchingDays = [];
-        const maxDay = getMaxSchoolDay();
-        for (let d = 1; d <= maxDay; d++) {
-          const list = state.schedule[d] || [];
-          if (list.some(l => isSameSubjectName(l, subjName))) matchingDays.push(d);
-        }
-        if (!matchingDays.length) return '';
-
-        const todayWd = today.getDay() || 7;
-        if (matchingDays.includes(todayWd)) {
-          const nowMin = today.getHours() * 60 + today.getMinutes();
-          const todays = (state.schedule[todayWd] || [])
-            .map(parseLessonEntry)
-            .filter(e => e.name && isSameSubjectName(e.name, subjName));
-          const timed = todays.filter(e => e.endMin > e.startMin && e.startMin >= 0);
-          if (!timed.length || timed.some(e => e.endMin > nowMin)) return getLocalToday(today);
-        }
-
-        for (let offset = 1; offset <= 7; offset++) {
-          const checkDate = new Date(today);
-          checkDate.setDate(today.getDate() + offset);
-          const dayOfWeek = checkDate.getDay() || 7;
-          if (matchingDays.includes(dayOfWeek)) return getLocalToday(checkDate);
-        }
-        return '';
+      100% {
+        opacity: 1;
+        transform: translateY(0) scale(1);
       }
     }
 
@@ -2467,7 +2428,7 @@
 <body>
   <div id="appSplash">
     <div class="splash-logo">❖</div>
-    <div class="splash-title">studyflow</div>
+    <div class="splash-title">bellvo</div>
     <div class="splash-sub">поток фокуса и продуктивности...</div>
   </div>
 
@@ -2477,7 +2438,7 @@
     <div id="toast" class="brand toast" role="status" aria-live="polite" aria-atomic="true">
       <span class="brand-content brand-default" id="brandDefault">
         <span class="brand-logo">❖</span>
-        <span class="brand-title">studyflow</span>
+        <span class="brand-title">bellvo</span>
       </span>
       <span class="brand-content brand-notice" id="brandNotice" aria-hidden="true">
         <span id="toastIcon" hidden></span>
@@ -2945,7 +2906,7 @@
           <div class="settings-pill-default" id="setModalFooterDefault">
             <span class="settings-pill-logo">❖</span>
             <span aria-hidden="true">•</span>
-            <span class="settings-pill-ver">studyflow v1.0</span>
+            <span class="settings-pill-ver">bellvo v1.0</span>
           </div>
           <div class="settings-pill-notice" id="setModalFooterNotice" aria-live="polite">
             <span id="setNoticeIcon" class="settings-notice-icon"></span>
@@ -3293,7 +3254,7 @@
         (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
     }
 
-    function isStudyFlowStandalone() {
+    function isBellvoStandalone() {
       return Boolean(
         (window.matchMedia && window.matchMedia('(display-mode: standalone)').matches) ||
         navigator.standalone === true
@@ -3301,13 +3262,13 @@
     }
 
     const IS_FILE_PROTOCOL = window.location.protocol === 'file:';
-    function studyFlowPushIssueText(reason) {
+    function bellvoPushIssueText(reason) {
       const messages = {
         file_protocol: 'облако и фоновые пуши не работают при открытии как file:// — запустите через http/https',
         unsupported: 'этот браузер не поддерживает Web Push; локальные уведомления продолжат работать',
         sw_unavailable: 'сервис уведомлений ещё загружается или отключён; локальные уведомления продолжат работать',
-        ios_install_required: 'на iPhone для фоновых пушей откройте StudyFlow с иконки, добавленной на экран «Домой»',
-        login_required: 'для уведомлений при закрытом приложении сначала войдите в аккаунт StudyFlow',
+        ios_install_required: 'на iPhone для фоновых пушей откройте Bellvo с иконки, добавленной на экран «Домой»',
+        login_required: 'для уведомлений при закрытом приложении сначала войдите в аккаунт Bellvo',
         permission_required: 'разрешите системные уведомления в настройках браузера',
         manual_sync: 'для фоновых напоминаний смените режим «только вручную»: серверу нужна актуальная копия расписания в облаке',
         secure_context: 'Web Push работает только на HTTPS-сайте или localhost'
@@ -3315,7 +3276,7 @@
       return messages[reason] || 'не удалось подключить фоновые уведомления';
     }
 
-    async function persistStudyFlowPushSubscription(subscription, userId) {
+    async function persistBellvoPushSubscription(subscription, userId) {
       const p256dhBuffer = subscription.getKey('p256dh');
       const authBuffer = subscription.getKey('auth');
       if (!p256dhBuffer || !authBuffer) {
@@ -3351,7 +3312,7 @@
       return null;
     }
 
-    async function ensureStudyFlowPushSubscription() {
+    async function ensureBellvoPushSubscription() {
       if (IS_FILE_PROTOCOL) return { ok: false, reason: 'file_protocol' };
       if (!window.isSecureContext) return { ok: false, reason: 'secure_context' };
       if (!('serviceWorker' in navigator) || !('PushManager' in window) || !('Notification' in window)) {
@@ -3360,7 +3321,7 @@
       if (Notification.permission !== 'granted') {
         return { ok: false, reason: 'permission_required' };
       }
-      if (isIOSPushDevice() && !isStudyFlowStandalone()) {
+      if (isIOSPushDevice() && !isBellvoStandalone()) {
         return { ok: false, reason: 'ios_install_required' };
       }
       if (!sbClient) return { ok: false, reason: 'login_required' };
@@ -3401,7 +3362,7 @@
       }
 
       try {
-        await persistStudyFlowPushSubscription(subscription, user.id);
+        await persistBellvoPushSubscription(subscription, user.id);
       } catch (error) {
         if (createdHere) {
           try { await subscription.unsubscribe(); } catch (unsubscribeError) {
@@ -3416,22 +3377,22 @@
 
     // После входа синхронизируем Web Push с настройками: если разрешение уже выдано,
     // восстанавливаем подписку (в т.ч. после повторного входа); если пуши выключены — чистим её.
-    async function refreshExistingStudyFlowPushSubscription() {
+    async function refreshExistingBellvoPushSubscription() {
       if (!sbClient) return;
       try {
         if (!state.notif || !state.lessonNotif || state.syncMode === 'manual') {
-          await removeStudyFlowPushSubscription();
+          await removeBellvoPushSubscription();
           return;
         }
         if (typeof Notification !== 'undefined' && Notification.permission === 'granted') {
-          await ensureStudyFlowPushSubscription();
+          await ensureBellvoPushSubscription();
         }
       } catch (error) {
         console.warn('[Push] subscription sync after auth failed:', error);
       }
     }
 
-    async function removeStudyFlowPushSubscription() {
+    async function removeBellvoPushSubscription() {
       let registration = null;
       let subscription = null;
       try {
@@ -3548,7 +3509,7 @@
       removeRaw('sf_last_synced_user');
       removeRaw('ep_sync_dirty');
       try {
-        await removeStudyFlowPushSubscription();
+        await removeBellvoPushSubscription();
       } catch (pushError) {
         console.warn('[Push] cleanup during sign-out failed:', pushError);
       }
@@ -3595,7 +3556,7 @@
         if (emailSpan) emailSpan.textContent = currentUser.email;
 
         await loadFromCloud(currentUser.id);
-        refreshExistingStudyFlowPushSubscription();
+        refreshExistingBellvoPushSubscription();
         updateAIFeatureVisibility();
         renderTasks();
       } else {
@@ -3666,7 +3627,7 @@
       fillSubjects($('addSubj'), $('addSubjOther'), $('addDay').value, $('addSubj').value);
       checkAIAvailability();
       if (!state.notif || !state.lessonNotif) {
-        removeStudyFlowPushSubscription().catch(err => console.warn('[Push] cloud sync cleanup failed:', err));
+        removeBellvoPushSubscription().catch(err => console.warn('[Push] cloud sync cleanup failed:', err));
       }
     }
 
@@ -3920,7 +3881,7 @@
       Boolean(navigator.userAgentData && /Android/i.test(navigator.userAgentData.platform || ''));
     const DEFAULT_TITLE = document.title;
     const DATA_VERSION = 2;
-    const DATA_SIGNATURE = 'STUDYFLOW_BACKUP_V1_LIQUID_GLASS';
+    const DATA_SIGNATURE = 'BELLVO_BACKUP_V1_LIQUID_GLASS';
     const VALID_THEMES = ['dark', 'light', 'purple', 'emerald', 'sunset'];
     const VALID_TABS = ['auto', 'overview', 'schedule', 'tasks'];
     function normalizeStartTab(t) {
@@ -4302,7 +4263,7 @@ function generateSmartRoutine(query = '', cycle = 1, comp = 'normal_comp') {
       tasks: 'План работы'
     };
 
-    function resetCapsuleTitleImmediate(text = 'studyflow') {
+    function resetCapsuleTitleImmediate(text = 'bellvo') {
       titleAnimSeq += 1;
       if (activeCapsuleAnim) { activeCapsuleAnim.cancel(); activeCapsuleAnim = null; }
       if (activeContentAnim) { activeContentAnim.cancel(); activeContentAnim = null; }
@@ -4410,10 +4371,10 @@ function generateSmartRoutine(query = '', cycle = 1, comp = 'normal_comp') {
       if (isPast && !isTitleCollapsed) {
         isTitleCollapsed = true;
         const currentTab = activeSection.id.replace('view-', '');
-        setCapsuleTitle(TAB_TITLES[currentTab] || 'studyflow', 'up');
+        setCapsuleTitle(TAB_TITLES[currentTab] || 'bellvo', 'up');
       } else if (!isPast && isTitleCollapsed) {
         isTitleCollapsed = false;
-        setCapsuleTitle('studyflow', 'down');
+        setCapsuleTitle('bellvo', 'down');
       }
     }
 
@@ -4520,7 +4481,7 @@ function generateSmartRoutine(query = '', cycle = 1, comp = 'normal_comp') {
       // Если страница проскроллена — возвращаем название раздела
       if (isTitleCollapsed && !tState.minimized) {
         const cur = document.querySelector('.view-section.active')?.id.replace('view-', '');
-        setCapsuleTitle(TAB_TITLES[cur] || 'studyflow', 'up');
+        setCapsuleTitle(TAB_TITLES[cur] || 'bellvo', 'up');
       }
     }
 
@@ -4555,8 +4516,8 @@ function generateSmartRoutine(query = '', cycle = 1, comp = 'normal_comp') {
         checkLessonNotifications();
         showToast('пуши по урокам включены', '🔔');
         try {
-          const result = await ensureStudyFlowPushSubscription();
-          if (!result.ok) showToast(studyFlowPushIssueText(result.reason), '!');
+          const result = await ensureBellvoPushSubscription();
+          if (!result.ok) showToast(bellvoPushIssueText(result.reason), '!');
           else showToast('фоновые напоминания по урокам подключены', '🔔');
         } catch (error) {
           console.error('[Push] subscription setup failed:', error);
@@ -4564,7 +4525,7 @@ function generateSmartRoutine(query = '', cycle = 1, comp = 'normal_comp') {
         }
       } else {
         try {
-          await removeStudyFlowPushSubscription();
+          await removeBellvoPushSubscription();
         } catch (error) {
           console.warn('[Push] unsubscribe after disabling lesson pushes failed:', error);
         }
@@ -4595,13 +4556,13 @@ function generateSmartRoutine(query = '', cycle = 1, comp = 'normal_comp') {
         updateLessonNotifVisibility();
         save();
         showToast('системные уведомления включены', '🔔');
-        sendNotification('studyflow ❖', { body: 'уведомления успешно подключены!' });
+        sendNotification('bellvo ❖', { body: 'уведомления успешно подключены!' });
         checkLessonNotifications();
 
         if (state.lessonNotif) {
           try {
-            const result = await ensureStudyFlowPushSubscription();
-            if (!result.ok) showToast(studyFlowPushIssueText(result.reason), '!');
+            const result = await ensureBellvoPushSubscription();
+            if (!result.ok) showToast(bellvoPushIssueText(result.reason), '!');
             else showToast('фоновые напоминания по урокам подключены', '🔔');
           } catch (error) {
             console.error('[Push] subscription setup failed:', error);
@@ -4613,7 +4574,7 @@ function generateSmartRoutine(query = '', cycle = 1, comp = 'normal_comp') {
         updateLessonNotifVisibility();
         save();
         try {
-          await removeStudyFlowPushSubscription();
+          await removeBellvoPushSubscription();
         } catch (error) {
           console.warn('[Push] unsubscribe failed:', error);
         }
@@ -5613,7 +5574,7 @@ function generateSmartRoutine(query = '', cycle = 1, comp = 'normal_comp') {
 
       isTitleCollapsed = false;
       if (!tState.minimized && !$('toast').classList.contains('is-notifying')) {
-        resetCapsuleTitleImmediate('studyflow');
+        resetCapsuleTitleImmediate('bellvo');
       }
     }
     function checkAutoArchive() {
@@ -8902,14 +8863,14 @@ function generateSmartRoutine(query = '', cycle = 1, comp = 'normal_comp') {
       };
       showToast(`синхронизация: ${names[mode]}`);
       if (mode === 'manual') {
-        removeStudyFlowPushSubscription().catch(error => {
+        removeBellvoPushSubscription().catch(error => {
           console.warn('[Push] cleanup after manual sync mode failed:', error);
         });
       }
       if (isAuthenticated && mode !== 'manual') {
         await forceCloudSync();
         if (state.notif && state.lessonNotif && typeof Notification !== 'undefined' && Notification.permission === 'granted') {
-          ensureStudyFlowPushSubscription().catch(error => {
+          ensureBellvoPushSubscription().catch(error => {
             console.warn('[Push] restore after leaving manual sync mode failed:', error);
           });
         }
@@ -9102,7 +9063,7 @@ function generateSmartRoutine(query = '', cycle = 1, comp = 'normal_comp') {
 
     function exportJSON() {
       const data = {
-        app: 'studyflow',
+        app: 'bellvo',
         signature: DATA_SIGNATURE,
         version: DATA_VERSION,
         exportedAt: new Date().toISOString(),
@@ -9135,11 +9096,11 @@ function generateSmartRoutine(query = '', cycle = 1, comp = 'normal_comp') {
         url = URL.createObjectURL(blob);
         const a = document.createElement('a');
         a.href = url;
-        a.download = `studyflow_${getLocalToday()}.json`;
+        a.download = `bellvo_${getLocalToday()}.json`;
         document.body.appendChild(a);
         a.click();
         a.remove();
-        showToast('резервная копия studyflow скачана');
+        showToast('резервная копия bellvo скачана');
       } catch (e) {
         showToast('не удалось создать файл', '!');
       } finally {
@@ -9670,19 +9631,21 @@ function generateSmartRoutine(query = '', cycle = 1, comp = 'normal_comp') {
         try { d = JSON.parse(ev.target.result); }
         catch (err) { showToast('ошибка чтения json: файл повреждён', '!'); return; }
         if (!d || typeof d !== 'object' || Array.isArray(d)) { showToast('неверный формат файла', '!'); return; }
-        // Поддержка как нового StudyFlow, так и всех старых бэкапов Eduplan
+        // Поддержка как нового Bellvo, так и всех старых бэкапов StudyFlow и Eduplan
         const hasValidSignature =
           d.signature === DATA_SIGNATURE ||
+          d.signature === 'STUDYFLOW_BACKUP_V1_LIQUID_GLASS' ||
           d.signature === 'EDUPLAN_BACKUP_V2_LIQUID_GLASS' ||
+          d.app === 'bellvo' ||
           d.app === 'studyflow' ||
           d.app === 'eduplan';
 
         if (!hasValidSignature) {
-          showToast('это не файл резервной копии studyflow / eduplan', '!');
+          showToast('это не файл резервной копии bellvo / studyflow / eduplan', '!');
           return;
         }
         if (typeof d.version === 'number' && d.version > DATA_VERSION) {
-          showToast('файл создан в более новой версии studyflow', '!');
+          showToast('файл создан в более новой версии bellvo', '!');
           return;
         }
         // Обязательные разделы: без них файл нельзя считать копией.
@@ -9767,7 +9730,7 @@ function generateSmartRoutine(query = '', cycle = 1, comp = 'normal_comp') {
       // 1. Пробуем снести данные в облаке (ТОЛЬКО если есть сеть, клиент и активный логин)
       if (sbClient && navigator.onLine) {
         try {
-          await removeStudyFlowPushSubscription();
+          await removeBellvoPushSubscription();
         } catch (pushErr) {
           console.warn('не удалось удалить push-подписку при сбросе:', pushErr);
         }
@@ -10419,7 +10382,7 @@ function generateSmartRoutine(query = '', cycle = 1, comp = 'normal_comp') {
       <div class="modal-header">
         <div style="display: flex; align-items: center; gap: 8px;">
           <span style="font-size: 20px; color: var(--accent); filter: drop-shadow(0 0 6px var(--glow));">❖</span>
-          <span style="font-family: 'Nunito Sans', sans-serif; font-weight: 800; font-size: 17px; color: var(--text); letter-spacing: -0.3px;">добро пожаловать в <span class="welcome-wordmark">studyflow</span></span>
+          <span style="font-family: 'Nunito Sans', sans-serif; font-weight: 800; font-size: 17px; color: var(--text); letter-spacing: -0.3px;">добро пожаловать в <span class="welcome-wordmark">bellvo</span></span>
         </div>
       </div>
       <div class="modal-body" style="padding-top: 14px;">
@@ -10452,7 +10415,7 @@ function generateSmartRoutine(query = '', cycle = 1, comp = 'normal_comp') {
           <span style="font-size: 18px; flex-shrink: 0; line-height: 1.2;">🎯</span>
           <div>
             <b style="color: var(--info);">таймер, умная разминка и Dynamic Island</b><br>
-            <span style="color: var(--muted);">регулируйте фокус-таймер кнопками -5 / +5 мин, сворачивайте его в верхнюю капсулу studyflow и делайте персональную разминку в перерывах.</span>
+            <span style="color: var(--muted);">регулируйте фокус-таймер кнопками -5 / +5 мин, сворачивайте его в верхнюю капсулу bellvo и делайте персональную разминку в перерывах.</span>
           </div>
         </div>
 
@@ -10504,7 +10467,7 @@ function generateSmartRoutine(query = '', cycle = 1, comp = 'normal_comp') {
           if (!hadController || swReloaded) return;
           swReloaded = true;
           if (typeof showToast === 'function') {
-            showToast('доступно обновление studyflow — перезагрузите страницу', '✨', 7000);
+            showToast('доступно обновление bellvo — перезагрузите страницу', '✨', 7000);
           }
         }
       });

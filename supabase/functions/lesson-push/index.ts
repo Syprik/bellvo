@@ -1,4 +1,4 @@
-// StudyFlow Web Push scheduler
+// Bellvo Web Push scheduler
 // Supabase Edge Function: lesson-push
 // Runs from Supabase Cron. It never trusts a user_id supplied by the caller.
 
@@ -83,7 +83,7 @@ function getUserPushData(payloadValue: unknown): {
   const payload = parseJsonObject(payloadValue);
   if (!payload) return { enabled: false, schedule: {} };
 
-  // Match the existing StudyFlow settings stored in user_data.payload.
+  // Match the existing Bellvo settings stored in user_data.payload.
   // ep_notif defaults to false in the app; ep_lesson_notif defaults to true.
   const systemNotificationsEnabled = payload.ep_notif === "true" || payload.ep_notif === true;
   const lessonNotificationsEnabled = payload.ep_lesson_notif !== "false" &&
@@ -108,7 +108,7 @@ function getUserPushData(payloadValue: unknown): {
 }
 
 function parseLessonEntry(raw: string): Lesson | null {
-  // Matches StudyFlow's saved format: "предмет (08:30-09:15)".
+  // Matches Bellvo's saved format: "предмет (08:30-09:15)".
   // The app accepts hyphen, en dash and em dash between times.
   const match = raw.trim().match(
     /^(.+?)\s*\((\d{1,2})[:.](\d{2})\s*[-–—]\s*(\d{1,2})[:.](\d{2})\)\s*$/u,
@@ -565,7 +565,7 @@ export default {
       // @negrel/webpush performs Web Push encryption and VAPID signing for each endpoint.
       for (const subscription of subscriptions) {
         const pushData = userPushData.get(subscription.user_id);
-        // Respect both existing StudyFlow notification toggles even if a stale
+        // Respect both existing Bellvo notification toggles even if a stale
         // subscription row remains after the user changes settings.
         if (!pushData?.enabled) continue;
         await processSubscription(

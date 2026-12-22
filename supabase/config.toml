@@ -1,4 +1,4 @@
-project_id = "studyflow"
+project_id = "bellvo"
 
 [functions.lesson-push]
 verify_jwt = false

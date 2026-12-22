@@ -1,10 +1,10 @@
-// service worker для studyflow
+// service worker для bellvo
 // bump SW_VERSION при каждом обновлении index.html, чтобы клиент подхватил новую версию
 
-const SW_VERSION = 'v1.1.10';
-const APP_CACHE = `studyflow-app-${SW_VERSION}`;
-const RUNTIME_CACHE = `studyflow-runtime-${SW_VERSION}`;
-const CDN_CACHE = `studyflow-cdn-${SW_VERSION}`;
+const SW_VERSION = 'v1.2.0';
+const APP_CACHE = `bellvo-app-${SW_VERSION}`;
+const RUNTIME_CACHE = `bellvo-runtime-${SW_VERSION}`;
+const CDN_CACHE = `bellvo-cdn-${SW_VERSION}`;
 
 const PRECACHE_URLS = [
   './',
@@ -61,7 +61,7 @@ self.addEventListener('activate', event => {
       const keys = await caches.keys();
       await Promise.all(
         keys
-          .filter(key => key.startsWith('studyflow-') && !key.endsWith(SW_VERSION))
+          .filter(key => key.startsWith('studyflow-') || (key.startsWith('bellvo-') && !key.endsWith(SW_VERSION)))
           .map(key => caches.delete(key))
       );
       await self.clients.claim();
@@ -87,7 +87,7 @@ self.addEventListener('push', event => {
 
     const title = typeof payload.title === 'string' && payload.title.trim()
       ? payload.title
-      : 'studyflow';
+      : 'bellvo';
     const options = {
       body: typeof payload.body === 'string' ? payload.body : 'напоминание по расписанию',
       icon: './icon-192.png',
@@ -102,7 +102,7 @@ self.addEventListener('push', event => {
   })());
 });
 
-// --- NOTIFICATION CLICK: открываем StudyFlow и переводим вкладку на переданный URL ---
+// --- NOTIFICATION CLICK: открываем Bellvo и переводим вкладку на переданный URL ---
 self.addEventListener('notificationclick', event => {
   event.notification.close();
   event.waitUntil((async () => {
