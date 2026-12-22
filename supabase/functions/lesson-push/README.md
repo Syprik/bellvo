@@ -56,7 +56,7 @@ Set these in Supabase Dashboard → Edge Functions → Secrets:
 - Honors the existing `ep_notif` and `ep_lesson_notif` settings, so a stale subscription cannot override the user's toggles.
 - Accepts the app's saved lesson format: `предмет (08.30-09.15)` (also accepts `:` and hyphen/en dash/em dash separators).
 - Uses each push subscription's IANA timezone and local weekday/date.
-- Checks thresholds 30, 15, 5 and 2 minutes before lesson start and lesson end.
+- Checks threshold 5 minutes before lesson start and lesson end.
 - Allows up to 3 minutes of lateness (never sends before the requested threshold) to tolerate a delayed Cron invocation.
 - Uses `push_delivery_log` unique keys and short leases to avoid concurrent duplicate sends, with up to 3 attempts during the due window.
 - Deletes subscriptions whose push service returns HTTP 404 or 410.

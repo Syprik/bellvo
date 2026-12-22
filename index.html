@@ -2533,7 +2533,7 @@
 
     <!-- ГРАФИК -->
     <section id="view-schedule" class="view-section">
-      <div class="title" style="display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;">
+      <div class="title" style="flex-direction:column;justify-content:center;align-items:center;gap:10px;text-align:center;">
         <span>Школьный график</span>
         <button type="button" class="chip chip-action" id="schedEditToggleBtn" onclick="toggleSchedEditor()" aria-expanded="false">✎ редактировать</button>
       </div>
@@ -2575,7 +2575,7 @@
 
     <!-- ЗАДАЧИ -->
     <section id="view-tasks" class="view-section">
-      <div class="title" style="display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;">
+      <div class="title" style="flex-direction:column;justify-content:center;align-items:center;gap:10px;text-align:center;">
         <div class="title-left">
           <span>План работы</span>
           <span class="badge-count" id="taskBadge">0</span>
@@ -2830,7 +2830,7 @@
           <div class="settings-row" id="lessonNotifRow" hidden style="display:none;">
             <div>
               <div class="settings-item-title" id="lessonNotifLabel">пуши по урокам</div>
-              <div class="settings-item-desc">напоминания за 30, 15, 5 и 2 мин до начала или конца урока</div>
+              <div class="settings-item-desc">напоминание за 5 мин до начала или конца урока</div>
             </div>
             <input type="checkbox" id="setLessonNotif" onchange="toggleLessonNotif(this.checked)" aria-labelledby="lessonNotifLabel" style="width:20px;height:20px;accent-color:var(--accent);flex-shrink:0;">
           </div>
@@ -5784,7 +5784,7 @@ function generateSmartRoutine(query = '', cycle = 1, comp = 'normal_comp') {
       return null;
     }
 
-    const LESSON_NOTIF_THRESHOLDS = [30, 15, 5, 2];
+    const LESSON_NOTIF_THRESHOLDS = [5];
     const LESSON_NOTIF_STORAGE_KEY = 'sf_lesson_notif_sent_v1';
 
     function pluralMinutes(n) {

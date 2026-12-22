@@ -36,7 +36,7 @@ type DueEvent = {
   body: string;
 };
 
-const THRESHOLDS = [30, 15, 5, 2] as const;
+const THRESHOLDS = [5] as const;
 // A cron invocation can start slightly late. We never send before a threshold,
 // but allow up to 3 minutes of lateness so a transient scheduler delay is not lost.
 const LATE_GRACE_SECONDS = 180;
