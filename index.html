@@ -2476,7 +2476,17 @@
            <button type="button" class="btn-act" id="btnRefreshDayReview" onclick="requestAIDayReview()" title="обновить итог дня" aria-label="обновить итог дня">↻<span class="ai-dot ai-dot-ai" id="dayReviewIndicator" style="display:none;" title="ответ AI"></span></button>
        </div>
 
-      <div class="stats-grid">
+      <div class="glass" id="overviewEmptyCard" hidden style="padding: 28px 20px; text-align: center; margin-bottom: 16px;">
+        <div style="font-size: 32px; margin-bottom: 10px; opacity: 0.85;">❖</div>
+        <div style="font-size: 18px; font-weight: 800; margin-bottom: 6px;">пока пусто</div>
+        <div style="font-size: 13px; color: var(--muted); line-height: 1.45; margin-bottom: 18px;">добавьте первую задачу вручную или вставьте список домашки из чата</div>
+        <div style="display: flex; flex-direction: column; gap: 8px; max-width: 300px; margin: 0 auto;">
+          <button type="button" class="btn-main" onclick="openAddModal()">+ добавить первую домашку</button>
+          <button type="button" class="btn-act" style="width: 100%; justify-content: center; padding: 11px 14px;" onclick="openBatchAiModal()">вставить текст из чата</button>
+        </div>
+      </div>
+
+      <div class="stats-grid" id="overviewStatsGrid">
         <div class="glass stat-cell">
           <div class="stat-label">просрочено</div>
           <div class="stat-val" style="color: var(--danger);" id="statOverdue">0</div>
@@ -2493,7 +2503,7 @@
 
       <div class="glass mobile-lesson-card" id="mobileLessonCard"></div>
 
-      <div class="glass" style="padding: 14px; margin-bottom: 16px;">
+      <div class="glass" id="overviewProgressCard" style="padding: 14px; margin-bottom: 16px;">
         <div class="prog-header" onclick="toggleProgressStats()">
           <span>прогресс выполнения</span>
           <span class="prog-right">
@@ -2521,10 +2531,10 @@
         </div>
       </div>
 
-      <div class="section-title">расписание на неделю</div>
+      <div class="section-title" id="overviewWeekTitle">расписание на неделю</div>
       <div class="week-row" id="weekPills"></div>
 
-      <div class="glass" style="padding: 14px;">
+      <div class="glass" id="overviewCurDayCard" style="padding: 14px;">
         <div style="font-size: 15px; font-weight: 800; margin-bottom: 6px;" id="curDayTitle">понедельник</div>
         <div style="font-size: 12px; font-weight: 700; color: var(--muted); margin-bottom: 6px;">задания на этот день:</div>
         <div id="curDayTasks"></div>
@@ -2569,7 +2579,7 @@
         </div>
       </div>
 
-      <div class="section-title" style="margin-top:0;">сетка расписания</div>
+      <div class="section-title" id="schedGridTitle" style="margin-top:0;">сетка расписания</div>
       <div id="schedGrid"></div>
     </section>
 
@@ -2585,13 +2595,15 @@
           <button type="button" class="seg-btn" id="tasksModeArchiveBtn" data-mode="archive" onclick="setTasksMode('archive')" aria-pressed="false">архив</button>
         </div>
       </div>
-      <div class="filter-chips-wrapper" id="tasksFilterBar" style="margin-bottom: 20px;">
-        <div class="chips" id="filterChips">
-          <button class="chip chip-action" id="aiPrioChip" onclick="aiPrioritizeTasks()" title="AI-оценка срочности и важности">✨ AI-приоритет</button>
-          <button class="chip chip-action" id="aiSchedChip" onclick="aiAutoScheduleTasks()" title="Распределить задачи по учебным дням">📅 AI-план недели</button>
-          <button class="chip chip-action" onclick="autoPrioritize()" id="urgencyPrioChip" title="расставить приоритеты по срочности и сложности">⚡ по срочности</button>
-          <button class="chip active" id="filterAllChip" data-f="all" onclick="setFilter('all', this)" aria-pressed="true">все задачи</button>
-          <button class="chip" id="filterSmartChip" data-f="smart" onclick="setFilter('smart', this)" aria-pressed="false">умная</button>
+      <div class="filter-chips-wrapper" id="tasksFilterBar" style="margin-bottom: 16px;">
+        <div style="display:flex;align-items:center;justify-content:center;">
+          <select id="tasksModeSelect" class="input" aria-label="режим и сортировка задач" onchange="handleTasksModeSelect(this)" style="width:auto;min-width:215px;max-width:100%;padding:8px 34px 8px 14px;border-radius:999px;font-size:13px;font-weight:700;cursor:pointer;">
+            <option value="all">все задачи</option>
+            <option value="smart">умная</option>
+            <option value="urgency">⚡ по срочности</option>
+            <option value="ai_prio">✨ AI-приоритет</option>
+            <option value="ai_sched">📅 AI-план недели</option>
+          </select>
         </div>
       </div>
       <div id="tasksList"></div>
@@ -2725,57 +2737,13 @@
             </div>
             <input type="checkbox" id="setLiquid" onchange="toggleLiquid(this.checked)" aria-labelledby="liquidLabel" style="width:20px;height:20px;accent-color:var(--accent);flex-shrink:0;">
           </div>
-          <div class="settings-row-col" id="schedLayoutGroup">
-            <div class="settings-item-title">вид сетки в «графике»</div>
-            <div class="settings-item-desc">как отображать уроки в расписании</div>
-            <div class="layout-picker-grid" id="schedLayoutPicker">
-              <button type="button" class="layout-option active" data-layout="horizontal" onclick="changeSchedLayout('horizontal')">
-                <div class="wf-box">
-                  <div class="wf-head"></div>
-                  <div class="wf-pills">
-                    <span class="wf-pill" style="width:34%;"></span>
-                    <span class="wf-pill" style="width:48%;"></span>
-                    <span class="wf-pill" style="width:42%;"></span>
-                    <span class="wf-pill" style="width:30%;"></span>
-                  </div>
-                </div>
-                <span class="layout-option-label">плитками</span>
-              </button>
-              <button type="button" class="layout-option" data-layout="vertical" onclick="changeSchedLayout('vertical')">
-                <div class="wf-box">
-                  <div class="wf-head"></div>
-                  <div class="wf-list">
-                    <div class="wf-line"><span class="wf-dot"></span><span class="wf-bar"></span></div>
-                    <div class="wf-line"><span class="wf-dot"></span><span class="wf-bar" style="max-width:75%;"></span></div>
-                    <div class="wf-line"><span class="wf-dot"></span><span class="wf-bar" style="max-width:85%;"></span></div>
-                  </div>
-                </div>
-                <span class="layout-option-label">списком</span>
-              </button>
-              <button type="button" class="layout-option" data-layout="accordion" onclick="changeSchedLayout('accordion')">
-                <div class="wf-box" style="gap: 2px; padding: 4px 5px;">
-                  <div class="wf-acc-row"><span class="wf-head" style="width:45%; height:3px;"></span><span style="font-size:7px; line-height:1; color:var(--muted);">▾</span></div>
-                  <div class="wf-acc-row"><span class="wf-head" style="width:38%; height:3px;"></span><span style="font-size:7px; line-height:1; color:var(--muted);">▾</span></div>
-                  <div class="wf-acc-row"><span class="wf-head" style="width:50%; height:3px;"></span><span style="font-size:7px; line-height:1; color:var(--muted);">▾</span></div>
-                </div>
-                <span class="layout-option-label">по клику</span>
-              </button>
-            </div>
-          </div>
         </div>
 
         <!-- КАТЕГОРИЯ 2: УЧЁБА И ГРАФИК -->
         <div class="settings-cat-title">учёба и график</div>
         <div class="settings-group-card">
           <div class="settings-row-col">
-            <label class="label" for="setStart">стартовая страница:</label>
-            <select id="setStart" class="input" onchange="changeStartPage(this.value)">
-              <option value="auto">умный (по времени дня)</option>
-              <option value="overview">обзор и статистика</option>
-              <option value="schedule">школьный график</option>
-              <option value="tasks">план работы</option>
-            </select>
-            <div id="autoTimeSettings" style="display: none; gap: 8px; margin-top: 10px;">
+            <div id="autoTimeSettings" style="display: flex; gap: 8px;">
               <div style="flex: 1 1 0; min-width: 0;">
                 <label class="label" for="setSchoolStart">начало уроков:</label>
                 <input type="time" id="setSchoolStart" class="input" value="08:00">
@@ -2786,32 +2754,10 @@
               </div>
             </div>
           </div>
-          <div class="settings-row">
-            <div>
-              <div class="settings-item-title">автоархивация старых задач</div>
-              <div class="settings-item-desc">переносить в архив задачи за прошлые дни</div>
-            </div>
-            <input type="checkbox" id="setAutoArchive" onchange="toggleAutoArchive(this.checked)" style="width:20px;height:20px;accent-color:var(--accent);flex-shrink:0;">
-          </div>
-          <div class="settings-row">
-            <div>
-              <div class="settings-item-title" id="streakSettingLabel">серия учебных дней (стрик)</div>
-              <div class="settings-item-desc">показывать мягкий счётчик дней в прогрессе</div>
-            </div>
-            <input type="checkbox" id="setShowStreak" onchange="toggleShowStreak(this.checked)" aria-labelledby="streakSettingLabel" style="width:20px;height:20px;accent-color:var(--accent);flex-shrink:0;">
-          </div>
-          <div class="settings-row">
-            <div>
-              <div class="settings-item-title" id="schedSavedLabel">скрыть вкладку «график»</div>
-              <div class="settings-item-desc">убрать из нижнего меню для минимализма</div>
-            </div>
-            <input type="checkbox" id="setHideSched" onchange="toggleHideSched(this.checked)" aria-labelledby="schedSavedLabel" style="width:20px;height:20px;accent-color:var(--accent);flex-shrink:0;">
-          </div>
-
         </div>
 
-        <!-- КАТЕГОРИЯ 3: ТАЙМЕР И AI -->
-        <div class="settings-cat-title">таймер и ai</div>
+        <!-- КАТЕГОРИЯ 3: ТАЙМЕР И УВЕДОМЛЕНИЯ -->
+        <div class="settings-cat-title">таймер и уведомления</div>
         <div class="settings-group-card">
           <div class="settings-row">
             <div>
@@ -2834,27 +2780,10 @@
             </div>
             <input type="checkbox" id="setLessonNotif" onchange="toggleLessonNotif(this.checked)" aria-labelledby="lessonNotifLabel" style="width:20px;height:20px;accent-color:var(--accent);flex-shrink:0;">
           </div>
-          <div class="settings-row" id="aiSettingsGroup">
-            <div>
-              <div class="settings-item-title" id="aiDisabledLabel">отключить AI-функции</div>
-              <div class="settings-item-desc">скрыть AI-инструменты и использовать локальные разминки</div>
-            </div>
-            <input type="checkbox" id="setAIDisabled" onchange="toggleAIFeaturesDisabled(this.checked)" aria-labelledby="aiDisabledLabel" style="width:20px;height:20px;accent-color:var(--accent);flex-shrink:0;">
-          </div>
-          <div class="settings-row">
-            <div>
-              <div class="settings-item-title" id="welcomeLabel">приветствие при запуске</div>
-              <div class="settings-item-desc">показывать экран с описанием возможностей</div>
-            </div>
-            <input type="checkbox" id="setShowWelcome" onchange="toggleShowWelcome(this.checked)" aria-labelledby="welcomeLabel" style="width:20px;height:20px;accent-color:var(--accent);flex-shrink:0;">
-          </div>
-          <div class="settings-row-col">
-            <button type="button" class="btn-act" style="width:100%;" onclick="closeSettings(); startOnboardingTour(true);">повторить интерактивное обучение</button>
-          </div>
         </div>
 
-        <!-- КАТЕГОРИЯ 4: ОБЛАКО И ДАННЫЕ -->
-        <div class="settings-cat-title">облако и данные</div>
+        <!-- КАТЕГОРИЯ 4: ОБЛАКО -->
+        <div class="settings-cat-title">облако</div>
         <div class="settings-group-card" id="settingsCloudCard" style="padding: 12px 14px;">
           <div style="font-weight: 800; font-size: 13px; margin-bottom: 6px; display: flex; align-items: center; gap: 6px;">
             <span>☁️ облачная синхронизация</span>
@@ -2879,9 +2808,100 @@
             <button type="button" class="btn-act btn-danger" style="width: 100%; justify-content: center;" onclick="handleSignOut()">выйти из аккаунта</button>
           </div>
 
-          <details class="glass-card" id="syncAdvancedDetails" style="margin-top: 12px; padding: 10px 12px;">
-            <summary style="cursor:pointer;font-weight:700;font-size:12px;color:var(--muted);">дополнительно (режим и бэкап)</summary>
-            <div class="form-group" style="margin-top: 10px; margin-bottom: 10px;">
+          <button type="button" id="btnForceSync" class="btn-act" style="width: 100%; margin-top: 10px; display: none;" onclick="forceCloudSync()">🔄 синхронизировать сейчас</button>
+        </div>
+
+        <!-- ДОПОЛНИТЕЛЬНО (СВЁРНУТО ПО УМОЛЧАНИЮ) -->
+        <details class="glass-card" id="syncAdvancedDetails" style="margin-top: 14px; padding: 10px 14px;">
+          <summary style="cursor:pointer;font-weight:800;font-size:12.5px;color:var(--muted);">дополнительно</summary>
+          <div style="margin-top: 8px;">
+            <div class="settings-row-col" id="schedLayoutGroup">
+              <div class="settings-item-title">вид сетки в «графике»</div>
+              <div class="settings-item-desc">как отображать уроки в расписании</div>
+              <div class="layout-picker-grid" id="schedLayoutPicker">
+                <button type="button" class="layout-option active" data-layout="horizontal" onclick="changeSchedLayout('horizontal')">
+                  <div class="wf-box">
+                    <div class="wf-head"></div>
+                    <div class="wf-pills">
+                      <span class="wf-pill" style="width:34%;"></span>
+                      <span class="wf-pill" style="width:48%;"></span>
+                      <span class="wf-pill" style="width:42%;"></span>
+                      <span class="wf-pill" style="width:30%;"></span>
+                    </div>
+                  </div>
+                  <span class="layout-option-label">плитками</span>
+                </button>
+                <button type="button" class="layout-option" data-layout="vertical" onclick="changeSchedLayout('vertical')">
+                  <div class="wf-box">
+                    <div class="wf-head"></div>
+                    <div class="wf-list">
+                      <div class="wf-line"><span class="wf-dot"></span><span class="wf-bar"></span></div>
+                      <div class="wf-line"><span class="wf-dot"></span><span class="wf-bar" style="max-width:75%;"></span></div>
+                      <div class="wf-line"><span class="wf-dot"></span><span class="wf-bar" style="max-width:85%;"></span></div>
+                    </div>
+                  </div>
+                  <span class="layout-option-label">списком</span>
+                </button>
+                <button type="button" class="layout-option" data-layout="accordion" onclick="changeSchedLayout('accordion')">
+                  <div class="wf-box" style="gap: 2px; padding: 4px 5px;">
+                    <div class="wf-acc-row"><span class="wf-head" style="width:45%; height:3px;"></span><span style="font-size:7px; line-height:1; color:var(--muted);">▾</span></div>
+                    <div class="wf-acc-row"><span class="wf-head" style="width:38%; height:3px;"></span><span style="font-size:7px; line-height:1; color:var(--muted);">▾</span></div>
+                    <div class="wf-acc-row"><span class="wf-head" style="width:50%; height:3px;"></span><span style="font-size:7px; line-height:1; color:var(--muted);">▾</span></div>
+                  </div>
+                  <span class="layout-option-label">по клику</span>
+                </button>
+              </div>
+            </div>
+
+            <div class="settings-row-col">
+              <label class="label" for="setStart">стартовая страница:</label>
+              <select id="setStart" class="input" onchange="changeStartPage(this.value)">
+                <option value="auto">умный (по времени дня)</option>
+                <option value="overview">обзор и статистика</option>
+                <option value="schedule">школьный график</option>
+                <option value="tasks">план работы</option>
+              </select>
+            </div>
+
+            <div class="settings-row">
+              <div>
+                <div class="settings-item-title">автоархивация старых задач</div>
+                <div class="settings-item-desc">переносить в архив задачи за прошлые дни</div>
+              </div>
+              <input type="checkbox" id="setAutoArchive" onchange="toggleAutoArchive(this.checked)" style="width:20px;height:20px;accent-color:var(--accent);flex-shrink:0;">
+            </div>
+            <div class="settings-row">
+              <div>
+                <div class="settings-item-title" id="streakSettingLabel">серия учебных дней (стрик)</div>
+                <div class="settings-item-desc">показывать мягкий счётчик дней в прогрессе</div>
+              </div>
+              <input type="checkbox" id="setShowStreak" onchange="toggleShowStreak(this.checked)" aria-labelledby="streakSettingLabel" style="width:20px;height:20px;accent-color:var(--accent);flex-shrink:0;">
+            </div>
+            <div class="settings-row">
+              <div>
+                <div class="settings-item-title" id="schedSavedLabel">скрыть вкладку «график»</div>
+                <div class="settings-item-desc">убрать из нижнего меню для минимализма</div>
+              </div>
+              <input type="checkbox" id="setHideSched" onchange="toggleHideSched(this.checked)" aria-labelledby="schedSavedLabel" style="width:20px;height:20px;accent-color:var(--accent);flex-shrink:0;">
+            </div>
+            <div class="settings-row" id="aiSettingsGroup">
+              <div>
+                <div class="settings-item-title" id="aiDisabledLabel">отключить AI-функции</div>
+                <div class="settings-item-desc">скрыть AI-инструменты и использовать локальные разминки</div>
+              </div>
+              <input type="checkbox" id="setAIDisabled" onchange="toggleAIFeaturesDisabled(this.checked)" aria-labelledby="aiDisabledLabel" style="width:20px;height:20px;accent-color:var(--accent);flex-shrink:0;">
+            </div>
+            <div class="settings-row">
+              <div>
+                <div class="settings-item-title" id="welcomeLabel">приветствие при запуске</div>
+                <div class="settings-item-desc">показывать экран с описанием возможностей</div>
+              </div>
+              <input type="checkbox" id="setShowWelcome" onchange="toggleShowWelcome(this.checked)" aria-labelledby="welcomeLabel" style="width:20px;height:20px;accent-color:var(--accent);flex-shrink:0;">
+            </div>
+            <div class="settings-row-col">
+              <button type="button" class="btn-act" style="width:100%;" onclick="closeSettings(); startOnboardingTour(true);">повторить интерактивное обучение</button>
+            </div>
+            <div class="settings-row-col">
               <label class="label" for="setSyncMode">режим синхронизации:</label>
               <select id="setSyncMode" class="input" onchange="changeSyncMode(this.value)">
                 <option value="auto">авто (по времени изменений)</option>
@@ -2890,7 +2910,6 @@
                 <option value="manual">только вручную (не перезаписывать)</option>
               </select>
             </div>
-            <button type="button" id="btnForceSync" class="btn-act" style="width: 100%; margin-bottom: 10px; display: none;" onclick="forceCloudSync()">🔄 синхронизировать сейчас</button>
             <div style="display: flex; gap: 8px; padding-top: 10px; border-top: 1px solid rgba(255,255,255,0.06);">
               <button class="btn-act" style="flex:1;" onclick="exportJSON()">экспорт</button>
               <button class="btn-act" style="flex:1;" onclick="$('importFile').click()">импорт</button>
@@ -2898,8 +2917,8 @@
             </div>
             <button class="btn-act" id="btnUndoImport" style="width:100%; margin-top:8px; display:none;" onclick="undoImport()">отменить последний импорт</button>
             <button class="btn-act btn-danger" style="width:100%; margin-top:8px;" onclick="resetAll()">сбросить все данные</button>
-          </details>
-        </div>
+          </div>
+        </details>
 
         <!-- Анимированная капсула настроек -->
         <div class="settings-brand-pill" id="setModalFooter">
@@ -5890,6 +5909,15 @@ function generateSmartRoutine(query = '', cycle = 1, comp = 'normal_comp') {
     // ---------- Обзор ----------
     function renderOverview() {
       const open = state.tasks.length;
+      const isEmptyOverview = open === 0 && state.doneTotal === 0;
+      const emptyCard = $('overviewEmptyCard');
+      if (emptyCard) emptyCard.hidden = !isEmptyOverview;
+      if ($('aiDayReviewBanner')) $('aiDayReviewBanner').style.display = isEmptyOverview ? 'none' : '';
+      if ($('overviewStatsGrid')) $('overviewStatsGrid').style.display = isEmptyOverview ? 'none' : '';
+      if ($('overviewProgressCard')) $('overviewProgressCard').style.display = isEmptyOverview ? 'none' : '';
+      if ($('overviewWeekTitle')) $('overviewWeekTitle').style.display = isEmptyOverview ? 'none' : '';
+      if ($('weekPills')) $('weekPills').style.display = isEmptyOverview ? 'none' : '';
+      if ($('overviewCurDayCard')) $('overviewCurDayCard').style.display = isEmptyOverview ? 'none' : '';
       const overdue = state.tasks.filter(isOverdue).length;
       const planned = state.tasks.reduce((a, t) => a + (COMP[t.comp]?.t || 30), 0);
       $('statOverdue').textContent = overdue;
@@ -6377,6 +6405,22 @@ function generateSmartRoutine(query = '', cycle = 1, comp = 'normal_comp') {
     function renderSchedule() {
       const grid = $('schedGrid');
       grid.innerHTML = '';
+      const hasAnyLesson = Object.values(state.schedule || {}).some(arr => Array.isArray(arr) && arr.length > 0);
+      const gridTitle = $('schedGridTitle');
+      if (gridTitle) gridTitle.style.display = hasAnyLesson ? '' : 'none';
+      if (!hasAnyLesson) {
+        grid.innerHTML = `
+          <div class="glass" style="padding: 28px 20px; text-align: center;">
+            <div style="font-size: 30px; margin-bottom: 10px;">📅</div>
+            <div style="font-size: 17px; font-weight: 800; margin-bottom: 6px;">расписание пока не заполнено</div>
+            <div style="font-size: 13px; color: var(--muted); line-height: 1.45; margin-bottom: 18px;">добавьте уроки вручную или загрузите файл из электронного дневника</div>
+            <div style="display: flex; flex-direction: column; gap: 8px; max-width: 300px; margin: 0 auto;">
+              <button type="button" class="btn-main" onclick="toggleSchedEditor(true)">заполнить вручную</button>
+              <button type="button" class="btn-act" style="width: 100%; justify-content: center; padding: 11px 14px;" onclick="$('importScheduleFileTop').click()">импортировать из .xls</button>
+            </div>
+          </div>`;
+        return;
+      }
       const layout = state.schedLayout || 'horizontal';
       const now = new Date();
 
@@ -6830,10 +6874,45 @@ function generateSmartRoutine(query = '', cycle = 1, comp = 'normal_comp') {
         }
       }
     }
+    function syncTasksModeSelect() {
+      const sel = $('tasksModeSelect');
+      if (!sel) return;
+      sel.value = state.filter === 'smart' ? 'smart' : 'all';
+      const hideAi = Boolean(state.aiDisabled || aiUnreachable);
+      const aiPrioOpt = sel.querySelector('option[value="ai_prio"]');
+      const aiSchedOpt = sel.querySelector('option[value="ai_sched"]');
+      if (aiPrioOpt) aiPrioOpt.hidden = hideAi;
+      if (aiSchedOpt) aiSchedOpt.hidden = hideAi;
+    }
+
+    function handleTasksModeSelect(sel) {
+      if (!sel) return;
+      const val = sel.value;
+      const prevMode = state.filter === 'smart' ? 'smart' : 'all';
+      if (val === 'all' || val === 'smart') {
+        setFilter(val, null);
+        return;
+      }
+      if (val === 'urgency') {
+        sel.value = prevMode;
+        autoPrioritize();
+        return;
+      }
+      if (val === 'ai_prio' || val === 'ai_sched') {
+        sel.value = prevMode;
+        if (!isAuthenticated) {
+          const modal = $('aiAuthModal');
+          if (modal) showModal(modal);
+          return;
+        }
+        if (val === 'ai_prio') aiPrioritizeTasks();
+        else aiAutoScheduleTasks();
+      }
+    }
+
     function setFilter(f, btn) {
       state.filter = f;
-      // Только фильтры: кнопке действия aria-pressed не нужен.
-      setGroupActive([...document.querySelectorAll('#filterChips .chip[data-f]')], btn);
+      syncTasksModeSelect();
       renderTasks();
     }
 
@@ -8815,7 +8894,7 @@ function generateSmartRoutine(query = '', cycle = 1, comp = 'normal_comp') {
       $('setStart').value = state.start;
       $('setSchoolStart').value = state.schoolStart || '08:00';
       $('setSchoolEnd').value = state.schoolEnd || '13:15';
-      $('autoTimeSettings').style.display = state.start === 'auto' ? 'flex' : 'none';
+      $('autoTimeSettings').style.display = 'flex';
       if ($('setNotif')) $('setNotif').checked = state.notif;
       updateLessonNotifVisibility();
       if ($('setShowWelcome')) $('setShowWelcome').checked = state.welcomeShown;
@@ -8988,12 +9067,7 @@ function generateSmartRoutine(query = '', cycle = 1, comp = 'normal_comp') {
       document.body.classList.toggle('ai-unavailable', unavailable);
       const aiAvailable = isAiAvailable();
       document.body.classList.toggle('ai-rate-limited', isAuthenticated && !state.aiDisabled && !aiUnreachable && !aiAvailable);
-      const urgencyChip = $('urgencyPrioChip');
-      if (urgencyChip) urgencyChip.style.display = aiAvailable ? 'none' : '';
-      const filterAll = $('filterAllChip');
-      if (filterAll) filterAll.style.display = aiAvailable ? 'none' : '';
-      const filterSmart = $('filterSmartChip');
-      if (filterSmart) filterSmart.style.display = aiAvailable ? 'none' : '';
+      syncTasksModeSelect();
     }
 
     function toggleAIFeaturesDisabled(disabled) {
@@ -9053,7 +9127,7 @@ function generateSmartRoutine(query = '', cycle = 1, comp = 'normal_comp') {
       const normalized = normalizeStartTab(p);
       if (!normalized) return;
       state.start = normalized;
-      $('autoTimeSettings').style.display = normalized === 'auto' ? 'flex' : 'none';
+      $('autoTimeSettings').style.display = 'flex';
       save();
       showToast('стартовая страница сохранена');
     }
@@ -9141,11 +9215,7 @@ function generateSmartRoutine(query = '', cycle = 1, comp = 'normal_comp') {
       state.curDay = 1;
       updateDaysConfig();
       updateAddTabVisibility();
-      // Явно на «все задачи», иначе подсветка попадала на кнопку авторасстановки приоритетов.
-      setGroupActive(
-        [...document.querySelectorAll('#filterChips .chip[data-f]')],
-        document.querySelector('#filterChips .chip[data-f="all"]')
-      );
+      syncTasksModeSelect();
       applyAppearance();
       save();
     }
@@ -10116,13 +10186,13 @@ function generateSmartRoutine(query = '', cycle = 1, comp = 'normal_comp') {
       },
       {
         tab: 'tasks',
-        getTarget: () => $('tasksModeSeg') || $('filterChips'),
+        getTarget: () => $('tasksModeSeg') || $('tasksModeSelect'),
         title: '🗂️ Активные и архив',
         text: 'Переключайся между активными задачами и архивом прямо в шапке — больше не нужно искать отдельный экран для выполненных дел.'
       },
       {
         tab: 'tasks',
-        getTarget: () => $('filterChips'),
+        getTarget: () => $('tasksModeSelect'),
         title: '⚡ План и AI-сортировка',
         text: 'Кнопки AI-приоритета и AI-плана недели сбалансируют нагрузку с учётом расписания и сроков, а на карточке задачи есть таймер «▶ запустить» и меню «•••».'
       },
@@ -10331,13 +10401,22 @@ function generateSmartRoutine(query = '', cycle = 1, comp = 'normal_comp') {
       }
     }
 
-    function closeWelcomeModal() {
+    function closeWelcomeModal(target = null) {
       const m = $('welcomeModal');
       if (m) { hideModal(m); m.setAttribute('hidden', ''); }
       if (state.welcomeShown) {
         state.welcomeShown = false;
         if ($('setShowWelcome')) $('setShowWelcome').checked = false;
         save(isAuthenticated);
+      }
+      if (target === 'schedule') {
+        tab('schedule', navBtn('schedule'));
+        toggleSchedEditor(true);
+        return;
+      }
+      if (target === 'tasks') {
+        tab('tasks', navBtn('tasks'));
+        return;
       }
       startOnboardingTour();
     }
@@ -10378,61 +10457,22 @@ function generateSmartRoutine(query = '', cycle = 1, comp = 'normal_comp') {
 
   <!-- ОКНО ПРИВЕТСТВИЯ -->
   <div class="modal-overlay" id="welcomeModal">
-    <div class="glass modal-box" style="max-width: 520px;">
-      <div class="modal-header">
+    <div class="glass modal-box" style="max-width: 420px;">
+      <div class="modal-header" style="justify-content: center;">
         <div style="display: flex; align-items: center; gap: 8px;">
           <span style="font-size: 20px; color: var(--accent); filter: drop-shadow(0 0 6px var(--glow));">❖</span>
           <span style="font-family: 'Nunito Sans', sans-serif; font-weight: 800; font-size: 17px; color: var(--text); letter-spacing: -0.3px;">добро пожаловать в <span class="welcome-wordmark">bellvo</span></span>
         </div>
       </div>
-      <div class="modal-body" style="padding-top: 14px;">
-        <div style="font-size: 12.5px; line-height: 1.5; color: var(--text); display: flex; flex-direction: column; gap: 10px; width: 100%;">
-        <div class="glass-card" style="display: flex; gap: 10px; align-items: flex-start; padding: 10px 12px;">
-          <span style="font-size: 18px; flex-shrink: 0; line-height: 1.2;">📅</span>
-          <div>
-            <b style="color: var(--accent);">школьный график и редактор</b><br>
-            <span style="color: var(--muted);">при открытии сразу видна сетка уроков. кнопка «✎ редактировать» раскрывает ручной ввод и импорт из .xls, а в режимах списком и по клику показываются время и метка «сейчас идёт».</span>
-          </div>
-        </div>
-
-        <div class="glass-card" style="display: flex; gap: 10px; align-items: flex-start; padding: 10px 12px;">
-          <span style="font-size: 18px; flex-shrink: 0; line-height: 1.2;">✨</span>
-          <div>
-            <b style="color: var(--success);">быстрое добавление (+)</b><br>
-            <span style="color: var(--muted);">кнопка «+» внизу открывает форму с любого экрана. напишите «по русскому завтра сочинение» — предмет, срок и сложность определятся сами, а список из чата разберёт AI.</span>
-          </div>
-        </div>
-
-        <div class="glass-card" style="display: flex; gap: 10px; align-items: flex-start; padding: 10px 12px;">
-          <span style="font-size: 18px; flex-shrink: 0; line-height: 1.2;">⚡</span>
-          <div>
-            <b style="color: var(--warning);">план работы и архив в одном месте</b><br>
-            <span style="color: var(--muted);">сортируйте дела кнопками «✨ AI-приоритет», «📅 AI-план недели» и «⚡ по срочности», а между активными задачами и архивом переключайтесь в шапке списка.</span>
-          </div>
-        </div>
-
-        <div class="glass-card" style="display: flex; gap: 10px; align-items: flex-start; padding: 10px 12px;">
-          <span style="font-size: 18px; flex-shrink: 0; line-height: 1.2;">🎯</span>
-          <div>
-            <b style="color: var(--info);">таймер, умная разминка и Dynamic Island</b><br>
-            <span style="color: var(--muted);">регулируйте фокус-таймер кнопками -5 / +5 мин, сворачивайте его в верхнюю капсулу bellvo и делайте персональную разминку в перерывах.</span>
-          </div>
-        </div>
-
-        <div class="glass-card" style="display: flex; gap: 10px; align-items: flex-start; padding: 10px 12px;">
-          <span style="font-size: 18px; flex-shrink: 0; line-height: 1.2;">☁️</span>
-          <div>
-            <b style="color: #a78bfa;">навигация, 5 тем и облако (≡)</b><br>
-            <span style="color: var(--muted);">в нижней капсуле показаны мини-превью разделов, а кнопка «≡» справа открывает 5 тем Liquid Glass, облачную синхронизацию и выбор её приоритета.</span>
-          </div>
+      <div class="modal-body" style="padding: 18px 22px 22px; text-align: center;">
+        <p style="margin: 0 0 20px; font-size: 14px; line-height: 1.5; color: var(--muted);">Уроки, домашка и спокойный фокус в одном месте.</p>
+        <div style="display: flex; flex-direction: column; gap: 8px; width: 100%;">
+          <button type="button" class="btn-main" onclick="closeWelcomeModal('schedule')">добавить расписание</button>
+          <button type="button" class="btn-act" style="width: 100%; justify-content: center; padding: 11px 14px;" onclick="closeWelcomeModal('tasks')">сразу к задачам</button>
         </div>
       </div>
     </div>
-    <div class="modal-footer">
-      <button type="button" class="btn-main" onclick="closeWelcomeModal()">понятно, начать работу</button>
-    </div>
   </div>
-</div>
 
   <script>
     if ('serviceWorker' in navigator) {
