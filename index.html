@@ -733,9 +733,77 @@
     select.input option, select.input optgroup { background: var(--bg); color: var(--text); }
     select.input option:checked { background: var(--accent); color: #fff; }
     select.input {
+      -webkit-appearance: none;
+      -moz-appearance: none;
       appearance: none;
       background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' fill='%2395a1be' viewBox='0 0 16 16'%3E%3Cpath d='M8 11.5l-6-6h12z'/%3E%3C/svg%3E");
       background-repeat: no-repeat; background-position: right 14px center; padding-right: 36px;
+    }
+    select.input::-ms-expand { display: none; }
+
+    #tasksToolbar {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 12px;
+      margin-bottom: 16px;
+      flex-wrap: wrap;
+    }
+    #tasksModeSeg {
+      flex: 0 0 auto;
+      min-width: 172px;
+      background: rgba(255, 255, 255, 0.05);
+      border: 1px solid var(--border);
+      backdrop-filter: blur(12px);
+      -webkit-backdrop-filter: blur(12px);
+    }
+    #tasksModeSeg .seg-btn {
+      padding: 7px 14px;
+      color: var(--muted);
+    }
+    #tasksModeSeg .seg-btn.active {
+      background: rgba(255, 255, 255, 0.14);
+      color: var(--text);
+      box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.18);
+    }
+    #tasksFilterBar {
+      flex: 0 0 auto;
+      margin: 0;
+    }
+    #tasksModeSelect {
+      width: auto;
+      min-width: 195px;
+      max-width: 100%;
+      padding: 8px 34px 8px 14px;
+      border-radius: 12px;
+      font-size: 13px;
+      font-weight: 700;
+      cursor: pointer;
+    }
+    .sched-header-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 12px;
+      margin-bottom: 12px;
+    }
+    .sched-header-row .section-title {
+      margin: 0;
+    }
+    #schedEditToggleBtn {
+      background: rgba(255, 255, 255, 0.06);
+      color: var(--text);
+      border: 1px solid var(--border);
+      backdrop-filter: blur(12px);
+      -webkit-backdrop-filter: blur(12px);
+      box-shadow: none;
+    }
+    #schedEditToggleBtn:hover,
+    #schedEditToggleBtn.active {
+      background: rgba(255, 255, 255, 0.12);
+      color: var(--text);
+      border-color: var(--border);
+      box-shadow: none;
     }
 
     .seg { display: flex; background: var(--seg-bg); padding: 3px; border-radius: 12px; border: 1px solid var(--border); gap: 3px; }
@@ -2543,8 +2611,10 @@
 
     <!-- ГРАФИК -->
     <section id="view-schedule" class="view-section">
-      <div class="title" style="flex-direction:column;justify-content:center;align-items:center;gap:10px;text-align:center;">
-        <span>Школьный график</span>
+      <div class="title"><span>Школьный график</span></div>
+
+      <div class="sched-header-row">
+        <div class="section-title" id="schedGridTitle">сетка расписания</div>
         <button type="button" class="chip chip-action" id="schedEditToggleBtn" onclick="toggleSchedEditor()" aria-expanded="false">✎ редактировать</button>
       </div>
 
@@ -2579,25 +2649,24 @@
         </div>
       </div>
 
-      <div class="section-title" id="schedGridTitle" style="margin-top:0;">сетка расписания</div>
       <div id="schedGrid"></div>
     </section>
 
     <!-- ЗАДАЧИ -->
     <section id="view-tasks" class="view-section">
-      <div class="title" style="flex-direction:column;justify-content:center;align-items:center;gap:10px;text-align:center;">
+      <div class="title">
         <div class="title-left">
           <span>План работы</span>
           <span class="badge-count" id="taskBadge">0</span>
         </div>
-        <div class="seg" id="tasksModeSeg" role="group" aria-label="режим списка задач" style="flex:0 0 auto;min-width:172px;">
+      </div>
+      <div id="tasksToolbar">
+        <div class="seg" id="tasksModeSeg" role="group" aria-label="режим списка задач">
           <button type="button" class="seg-btn active" id="tasksModeActiveBtn" data-mode="active" onclick="setTasksMode('active')" aria-pressed="true">активные</button>
           <button type="button" class="seg-btn" id="tasksModeArchiveBtn" data-mode="archive" onclick="setTasksMode('archive')" aria-pressed="false">архив</button>
         </div>
-      </div>
-      <div class="filter-chips-wrapper" id="tasksFilterBar" style="margin-bottom: 16px;">
-        <div style="display:flex;align-items:center;justify-content:center;">
-          <select id="tasksModeSelect" class="input" aria-label="режим и сортировка задач" onchange="handleTasksModeSelect(this)" style="width:auto;min-width:215px;max-width:100%;padding:8px 34px 8px 14px;border-radius:999px;font-size:13px;font-weight:700;cursor:pointer;">
+        <div id="tasksFilterBar">
+          <select id="tasksModeSelect" class="input" aria-label="режим и сортировка задач" onchange="handleTasksModeSelect(this)">
             <option value="all">все задачи</option>
             <option value="smart">умная</option>
             <option value="urgency">⚡ по срочности</option>
@@ -6400,6 +6469,7 @@ function generateSmartRoutine(query = '', cycle = 1, comp = 'normal_comp') {
         btn.textContent = schedEditorOpen ? '✕ скрыть' : '✎ редактировать';
       }
       if (schedEditorOpen) loadSchedDay();
+      renderSchedule();
     }
 
     function renderSchedule() {
@@ -6407,8 +6477,9 @@ function generateSmartRoutine(query = '', cycle = 1, comp = 'normal_comp') {
       grid.innerHTML = '';
       const hasAnyLesson = Object.values(state.schedule || {}).some(arr => Array.isArray(arr) && arr.length > 0);
       const gridTitle = $('schedGridTitle');
-      if (gridTitle) gridTitle.style.display = hasAnyLesson ? '' : 'none';
+      if (gridTitle) gridTitle.style.visibility = hasAnyLesson ? 'visible' : 'hidden';
       if (!hasAnyLesson) {
+        if (schedEditorOpen) return;
         grid.innerHTML = `
           <div class="glass" style="padding: 28px 20px; text-align: center;">
             <div style="font-size: 30px; margin-bottom: 10px;">📅</div>
